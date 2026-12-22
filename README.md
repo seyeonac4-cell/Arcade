@@ -18,7 +18,7 @@
 
 ## 오프라인
 
-- `sw.js` (캐시 `chae-arcade-shell-v1`, CDN `chae-arcade-cdn-v1`)가 위 파일 전부를 install 때 프리캐시합니다.
+- `sw.js` (캐시 `chae-arcade-shell-v2`, CDN `chae-arcade-cdn-v1`)가 위 파일 전부를 install 때 프리캐시합니다.
 - 인터넷이 될 때 한 번만 열어 두면 비행기 모드에서도 오락실 메인과 게임 18종이 열립니다.
 - Firebase RTDB(공부 열쇠·코인·PIN `1212`·이용 기록)는 `pokemon-quest`의 `family-lim-7660`을 **그대로** 씁니다. 오프라인에서는 이 기기에 저장된 열쇠로 동작합니다.
 - 3D 게임(3D 가족 마을·피클 카트 월드)의 three.js만 CDN 캐시에 미리 담습니다. Firebase SDK·글꼴 CDN은 오프라인에서 네트워크 오류가 날 수 있지만 게임 진행에는 영향이 없습니다(기본 글꼴로 대체).

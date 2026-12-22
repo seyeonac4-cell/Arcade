@@ -10,11 +10,11 @@
  *    글꼴 CDN(Pretendard·Jua)은 온라인에 열 때 지나가면 그때그때 담아 둔다(Cache-First).
  *  - fetch: 프리캐시 목록 경로 → Stale-While-Revalidate
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
- *  - 버전: CACHE_NAME('chae-arcade-shell-v1') + 루트 version.json 의 v 를 함께 올린다.
+ *  - 버전: CACHE_NAME('chae-arcade-shell-v2') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v1';   /* v1: 2026-12-22 🕹️ 게임 오락실 독립 앱(Arcade) 런칭 — 게임 18종 프리캐시 */
+const CACHE_NAME = 'chae-arcade-shell-v2';   /* v2: 2026-12-22 🎙️ world-voice v1.6(마이크 바 줄 분리) 동기화 — 독립 앱 런칭 v1 뒤 첫 동기화 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
-const VERSION = 'arcade-1';
+const VERSION = 'arcade-2';
 
 /* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
 const SHELL_FILES = [

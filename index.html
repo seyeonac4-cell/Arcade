@@ -960,7 +960,7 @@ window.__offline = (function offlineStatus(){
 <script>
 /* 새 버전 자동 반영 — version.json 의 v 가 바뀌면 새로고침 (오프라인이면 조용히 넘어감) */
 (function(){
-  var APP_VERSION = 'arcade-1';
+  var APP_VERSION = 'arcade-2';
   function checkVersion(){
     if(!window.fetch) return;
     fetch('./version.json?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
