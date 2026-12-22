@@ -1,0 +1,306 @@
+/* 🕹️ 채씨네 게임 오락실(Arcade) 전용 서비스 워커 — 2026-12-22 독립 앱 런칭
+ * 범위(scope): /Arcade/  →  https://seyeonac4-cell.github.io/Arcade/
+ *
+ * 원칙
+ *  - 오락실 메인(index.html·games.html) + 게임 18종 + 공용 스크립트 + 아이콘·오디오·매니페스트를
+ *    install 때 전부 프리캐시한다 → 인터넷이 될 때 한 번 열어 두면 비행기 모드에서도 오락실 전체가 열린다.
+ *  - 같은 출처라도 /Arcade/ 밖(/pokemon-quest/ 등 다른 앱)은 절대 가로채지 않는다.
+ *  - Firebase RTDB·Firebase SDK·YouTube API 등 외부 API는 캐시하지 않는다(그대로 네트워크).
+ *  - 3D 엔진(three.js)만 CDN_CACHE 에 미리 담는다(이게 없으면 3D 화면 자체가 안 뜨므로).
+ *    글꼴 CDN(Pretendard·Jua)은 온라인에 열 때 지나가면 그때그때 담아 둔다(Cache-First).
+ *  - fetch: 프리캐시 목록 경로 → Stale-While-Revalidate
+ *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
+ *  - 버전: CACHE_NAME('chae-arcade-shell-v1') + 루트 version.json 의 v 를 함께 올린다.
+ */
+const CACHE_NAME = 'chae-arcade-shell-v1';   /* v1: 2026-12-22 🕹️ 게임 오락실 독립 앱(Arcade) 런칭 — 게임 18종 프리캐시 */
+const CDN_CACHE = 'chae-arcade-cdn-v1';
+const VERSION = 'arcade-1';
+
+/* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
+const SHELL_FILES = [
+  './',
+  './index.html',
+  './games.html',
+  './activity-log.js',
+  './assets/block-world/block-world-icon-180.png',
+  './assets/block-world/block-world-icon-192.png',
+  './assets/block-world/block-world-icon-512-maskable.png',
+  './assets/block-world/block-world-icon-512.png',
+  './assets/bungeoppang/bungeoppang-icon-1024.png',
+  './assets/bungeoppang/bungeoppang-icon-180.png',
+  './assets/bungeoppang/bungeoppang-icon-192.png',
+  './assets/bungeoppang/bungeoppang-icon-512-maskable.png',
+  './assets/bungeoppang/bungeoppang-icon-512.png',
+  './assets/burger/burger-icon-1024.png',
+  './assets/burger/burger-icon-180.png',
+  './assets/burger/burger-icon-192.png',
+  './assets/burger/burger-icon-512-maskable.png',
+  './assets/burger/burger-icon-512.png',
+  './assets/dress-up/dress-up-icon-180.png',
+  './assets/dress-up/dress-up-icon-192.png',
+  './assets/dress-up/dress-up-icon-512-maskable.png',
+  './assets/dress-up/dress-up-icon-512.png',
+  './assets/duo-arcade/duo-arcade-icon-180.png',
+  './assets/duo-arcade/duo-arcade-icon-192.png',
+  './assets/duo-arcade/duo-arcade-icon-512-maskable.png',
+  './assets/duo-arcade/duo-arcade-icon-512.png',
+  './assets/fashion-codi/fashion-codi-icon-180.png',
+  './assets/fashion-codi/fashion-codi-icon-192.png',
+  './assets/fashion-codi/fashion-codi-icon-512-maskable.png',
+  './assets/fashion-codi/fashion-codi-icon-512.png',
+  './assets/games/games-icon-180.png',
+  './assets/games/games-icon-192.png',
+  './assets/games/games-icon-512-maskable.png',
+  './assets/games/games-icon-512.png',
+  './assets/grow-garden/grow-garden-icon-180.png',
+  './assets/grow-garden/grow-garden-icon-192.png',
+  './assets/grow-garden/grow-garden-icon-512-maskable.png',
+  './assets/grow-garden/grow-garden-icon-512.png',
+  './assets/kart/engine.wav',
+  './assets/kart/kart-icon-180.png',
+  './assets/kart/kart-icon-192.png',
+  './assets/kart/kart-icon-512-maskable.png',
+  './assets/kart/kart-icon-512.png',
+  './assets/marble/marble-icon-180.png',
+  './assets/marble/marble-icon-192.png',
+  './assets/marble/marble-icon-512-maskable.png',
+  './assets/marble/marble-icon-512.png',
+  './assets/matchstick/matchstick-icon-180.png',
+  './assets/matchstick/matchstick-icon-192.png',
+  './assets/matchstick/matchstick-icon-512-maskable.png',
+  './assets/matchstick/matchstick-icon-512.png',
+  './assets/memory-match/memory-match-icon-180.png',
+  './assets/memory-match/memory-match-icon-192.png',
+  './assets/memory-match/memory-match-icon-512-maskable.png',
+  './assets/memory-match/memory-match-icon-512.png',
+  './assets/pacman/pacman-icon-180.png',
+  './assets/pacman/pacman-icon-192.png',
+  './assets/pacman/pacman-icon-512-maskable.png',
+  './assets/pacman/pacman-icon-512.png',
+  './assets/piano/piano-icon-180.png',
+  './assets/piano/piano-icon-192.png',
+  './assets/piano/piano-icon-512-maskable.png',
+  './assets/piano/piano-icon-512.png',
+  './assets/pinball/pinball-icon-1024.png',
+  './assets/pinball/pinball-icon-180.png',
+  './assets/pinball/pinball-icon-192.png',
+  './assets/pinball/pinball-icon-512-maskable.png',
+  './assets/pinball/pinball-icon-512.png',
+  './assets/snake/snake-icon-180.png',
+  './assets/snake/snake-icon-192.png',
+  './assets/snake/snake-icon-512-maskable.png',
+  './assets/snake/snake-icon-512.png',
+  './assets/suika/matter.min.js',
+  './assets/suika/suika-icon-180.png',
+  './assets/suika/suika-icon-192.png',
+  './assets/suika/suika-icon-512-maskable.png',
+  './assets/suika/suika-icon-512.png',
+  './assets/tanghulu/bite1.mp3',
+  './assets/tanghulu/bite2.mp3',
+  './assets/tanghulu/bite3.mp3',
+  './assets/tanghulu/bite4.mp3',
+  './assets/tanghulu/hyungwon-photo.png',
+  './assets/tanghulu/tanghulu-icon-180.png',
+  './assets/tanghulu/tanghulu-icon-192.png',
+  './assets/tanghulu/tanghulu-icon-512-maskable.png',
+  './assets/tanghulu/tanghulu-icon-512.png',
+  './assets/world-3d/world-3d-icon-180.png',
+  './assets/world-3d/world-3d-icon-192.png',
+  './assets/world-3d/world-3d-icon-512-maskable.png',
+  './assets/world-3d/world-3d-icon-512.png',
+  './block-world.html',
+  './bungeoppang.html',
+  './burger.html',
+  './dress-up.html',
+  './duo-arcade.html',
+  './fashion-codi.html',
+  './grow-garden.html',
+  './kart-race.html',
+  './lock-1300.js',
+  './manifest-block-world.json',
+  './manifest-bungeoppang.json',
+  './manifest-burger.json',
+  './manifest-dress-up.json',
+  './manifest-duo-arcade.json',
+  './manifest-fashion-codi.json',
+  './manifest-games.json',
+  './manifest-grow-garden.json',
+  './manifest-kart.json',
+  './manifest-marble.json',
+  './manifest-matchstick.json',
+  './manifest-memory-match.json',
+  './manifest-pacman.json',
+  './manifest-piano.json',
+  './manifest-pinball.json',
+  './manifest-snake.json',
+  './manifest-suika.json',
+  './manifest-tanghulu.json',
+  './manifest-world-3d.json',
+  './manifest.webmanifest',
+  './marble.html',
+  './matchstick-data.js',
+  './matchstick.html',
+  './memory-match.html',
+  './pacman.html',
+  './piano.html',
+  './pinball.html',
+  './pwa-install.js',
+  './snake.html',
+  './study-key.js',
+  './suika.html',
+  './tanghulu.html',
+  './world-3d.html',
+  './world-coins.js',
+  './world-seat.js',
+  './world-timer.js',
+  './world-voice.js',
+];
+
+/* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
+   (3D 가족 마을·피클 카트 월드의 three.js — 이게 없으면 3D 화면 자체가 안 뜬다) */
+const CDN_FILES = [
+  'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js'
+];
+
+/* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로 /Arcade/ 에서도 동작) */
+const BASE = new URL('./', self.location).pathname;            // '/Arcade/'
+const SHELL_URLS = SHELL_FILES.map(function (p) { return new URL(p, self.location).href; });
+const SHELL_PATHS = {};
+SHELL_URLS.forEach(function (u) { SHELL_PATHS[new URL(u).pathname] = u; });
+
+/* ---------- 캐시에 담기 (하나가 실패해도 설치는 끝나게 하나씩) ---------- */
+function addOne(cache, url) {
+  return cache.add(new Request(url, { cache: 'reload' })).catch(function () {
+    /* CORS 헤더가 없는 파일은 opaque 로라도 담아 둔다 */
+    return fetch(url, { mode: 'no-cors', cache: 'reload' })
+      .then(function (res) { return cache.put(url, res); })
+      .catch(function () { /* 개별 실패 무시 */ });
+  });
+}
+
+function precacheAll() {
+  return Promise.all([
+    caches.open(CACHE_NAME).then(function (cache) {
+      return Promise.all(SHELL_URLS.map(function (url) { return addOne(cache, url); }));
+    }),
+    caches.open(CDN_CACHE).then(function (cache) {
+      return Promise.all(CDN_FILES.map(function (url) { return addOne(cache, url); }));
+    })
+  ]);
+}
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(precacheAll().then(function () { return self.skipWaiting(); }));
+});
+
+/* 오락실의 '📴 지금 저장' 버튼 → 지금 다시 받아 담는다 */
+self.addEventListener('message', function (event) {
+  const d = event.data || {};
+  if (d.type !== 'ARCADE_PRECACHE') return;
+  event.waitUntil(precacheAll().then(function () {
+    if (event.source && event.source.postMessage) {
+      event.source.postMessage({ type: 'ARCADE_PRECACHE_DONE', total: SHELL_FILES.length });
+    }
+  }).catch(function () {}));
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (n) {
+        // 이 앱의 옛 셸 캐시만 정리 — CDN 캐시·다른 앱 캐시는 건드리지 않는다
+        if (n !== CACHE_NAME && n.indexOf('chae-arcade-shell-') === 0) return caches.delete(n);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+/* ---------- CDN 화이트리스트 ---------- */
+function isCdnAsset(url) {
+  const h = url.host, p = url.pathname;
+  if (h === 'cdn.jsdelivr.net') {
+    return p.indexOf('/gh/orioncactus/pretendard@') === 0 || p.indexOf('/npm/three@') === 0;
+  }
+  if (h === 'unpkg.com') return p.indexOf('/three@') === 0;
+  if (h === 'cdnjs.cloudflare.com') return p.indexOf('/ajax/libs/three.js/') === 0;
+  if (h === 'fonts.googleapis.com') return p.indexOf('/css') === 0;
+  if (h === 'fonts.gstatic.com') return true;
+  return false;
+}
+
+self.addEventListener('fetch', function (event) {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+
+  if (url.origin !== self.location.origin) {
+    /* 외부 CDN에 있는 3D 엔진·글꼴만 캐시 우선. Firebase·YouTube 등은 손대지 않는다. */
+    if (isCdnAsset(url)) event.respondWith(cdnFirst(req));
+    return;
+  }
+
+  if (url.pathname.indexOf(BASE) !== 0) return;    // /Arcade/ 밖(다른 앱)은 그대로 네트워크
+
+  const hit = SHELL_PATHS[url.pathname];
+  if (!hit) return;                                 // 프리캐시 목록에 없으면(version.json 등) 그대로 네트워크
+
+  event.respondWith(staleWhileRevalidate(req, hit));
+});
+
+/* 캐시 먼저 → 있으면 '즉시' 응답하고 뒤에서 조용히 새 파일로 바꿔 둔다 (오프라인에서 바로 뜬다) */
+function staleWhileRevalidate(req, canonUrl) {
+  return caches.open(CACHE_NAME).then(function (cache) {
+    return cache.match(canonUrl, { ignoreSearch: true }).then(function (cached) {
+      const fresh = fetch(req).then(function (res) {
+        if (res && res.ok) cache.put(canonUrl, res.clone()).catch(function () {});
+        return res;
+      }).catch(function () { return null; });
+
+      if (cached) {
+        fresh.catch(function () {});
+        return cached;
+      }
+      return fresh.then(function (res) {
+        if (res) return res;
+        return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || offlineResponse(req);
+        });
+      });
+    });
+  });
+}
+
+/* CDN 파일 — 캐시에 있으면 그대로, 없으면 받아서 담아 둔다 */
+function cdnFirst(req) {
+  return caches.open(CDN_CACHE).then(function (cache) {
+    return cache.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(function () {});
+        return res;
+      }).catch(function () {
+        return new Response('', { status: 504, statusText: 'offline' });
+      });
+    });
+  });
+}
+
+/* 캐시에도 없을 때의 최소 응답 */
+function offlineResponse(req) {
+  const isDoc = req.mode === 'navigate' || (req.destination === 'document');
+  if (isDoc) {
+    return new Response(
+      '<!doctype html><html lang="ko"><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>오프라인 · 채씨네 게임 오락실</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;' +
+      'font-family:system-ui,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;background:#F3F1FF;color:#2C1B6B;text-align:center">' +
+      '<div><div style="font-size:44px">📴</div><p style="font-size:18px;font-weight:800;margin:12px 0 6px">오프라인 상태예요</p>' +
+      '<p style="font-size:14px;color:#5A5170;margin:0;line-height:1.6">이 게임은 아직 저장되지 않았어요.<br>인터넷이 될 때 오락실을 한 번 열어 두면 다음부터는 오프라인에서도 즐길 수 있어요.</p>' +
+      '<p style="margin-top:12px"><a href="./" style="color:#4B2FD1;font-weight:800">🎮 오락실로 돌아가기</a></p></div></body></html>',
+      { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+  }
+  return new Response('offline', { status: 504, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}

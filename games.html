@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="./lock-1300.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6D4AFF">
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="🎮 채씨네 게임 오락실 — 부루마블·수박게임·핀볼·지렁이·팩맨·붕어빵 타이쿤·햄버거 타이쿤·블록 월드에 🎹 터치 피아노까지, 아이들·가족 게임을 한 앱에 모았어요. 오늘의 공부 미션을 끝내면 놀이 열쇠로 열려요(터치 피아노는 열쇠 없이 바로).">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="게임 오락실">
+<meta name="application-name" content="게임 오락실">
+<title>🎮 채씨네 게임 오락실</title>
+<script>
+window.__errs=[];
+addEventListener('error',function(e){try{__errs.push(String(e.message||(e.error&&e.error.message)||e.type)+' @'+(e.filename||'')+':'+(e.lineno||''))}catch(_){}});
+addEventListener('unhandledrejection',function(e){try{__errs.push('rejection: '+String(e.reason&&e.reason.message||e.reason))}catch(_){}});
+</script>
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/games/games-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./assets/games/games-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/games/games-icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+/* ============================================================
+   🎮 채씨네 게임 오락실 (games.html)
+   · 아이들·가족 게임만 모은 단독 PWA
+   · 🔑 오늘의 놀이 열쇠: 공부 미션을 끝내면 하루 동안 열림
+   ============================================================ */
+:root{
+  --ink:#221A38; --ink2:#5A5170; --muted:#8B84A3;
+  --paper:#FFFFFF; --line:#E9E4F5;
+  --violet:#6D4AFF; --violet-d:#4A2BD6;
+  --gold:#F5B301; --green:#12A05F; --red:#E4463F;
+  --shadow:0 10px 26px rgba(45,30,90,.10), 0 2px 5px rgba(45,30,90,.06);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);word-break:keep-all;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;
+  min-height:100vh;
+  background:
+    radial-gradient(900px 500px at 6% -8%, #EDE6FF 0%, rgba(237,230,255,0) 60%),
+    radial-gradient(800px 500px at 100% -4%, #FFE7EF 0%, rgba(255,231,239,0) 58%),
+    linear-gradient(180deg,#FBFAFF 0%,#F3F1FF 55%,#FFF6F9 100%);
+  background-attachment:fixed;
+  padding:calc(14px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:980px;margin:0 auto}
+
+/* 헤더 */
+.hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:20px 18px 17px;
+  background:linear-gradient(150deg,#2C1B6B 0%,#4B2FD1 46%,#7A4BFF 100%);
+  color:#fff;box-shadow:0 18px 40px rgba(60,30,160,.32);
+}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, rgba(255,196,80,.55), rgba(255,196,80,0) 70%)}
+.hero .top{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.hero img{width:54px;height:54px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.3);background:#fff}
+.hero h1{margin:0;font-size:clamp(20px,5.4vw,28px);font-weight:900;letter-spacing:-.035em;line-height:1.15}
+.hero p{margin:9px 0 0;font-size:13.5px;font-weight:700;color:#E4DBFF;position:relative;z-index:1}
+.hero .who{
+  margin-top:13px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);
+  border-radius:14px;padding:7px 11px;font-size:13px;font-weight:900;position:relative;z-index:1;backdrop-filter:blur(4px);
+  flex-wrap:wrap;
+}
+.hero .who .spwrap{margin-left:auto;display:flex;gap:6px;align-items:center}
+.hero .who .sp{font-size:12px;font-weight:900;background:#fff;color:#4B2FD1;border-radius:10px;padding:5px 9px;white-space:nowrap}
+.hero .who .sp.lockbtn{background:#FFD84D;color:#4A2B00}
+
+/* 누구세요 */
+.pickwho{margin-top:12px;background:#fff;border-radius:24px;padding:16px;box-shadow:var(--shadow);text-align:center}
+.pickwho h2{margin:2px 0 3px;font-size:18px;font-weight:900;letter-spacing:-.03em}
+.pickwho p{margin:0 0 12px;font-size:13px;color:var(--ink2);font-weight:700}
+.whogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.whogrid button{
+  padding:12px 4px 10px;border-radius:17px;background:#FAF8FF;box-shadow:0 0 0 1.8px #EDE8FA inset;
+  display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .12s ease, box-shadow .12s;
+}
+.whogrid button:active{transform:scale(.96)}
+.whogrid .e{font-size:30px;line-height:1.05}
+.whogrid .n{font-size:12.5px;font-weight:900}
+.whogrid .s{font-size:10px;color:var(--muted);font-weight:800}
+
+/* 열쇠 배너 */
+.keybox{margin-top:12px;border-radius:24px;padding:15px 15px 14px;box-shadow:var(--shadow);background:#fff;position:relative;overflow:hidden}
+.keybox.ok{background:linear-gradient(150deg,#E9FBF1,#D6F6E5 70%,#C2F0D8);box-shadow:0 0 0 2px #A9E9C7 inset, var(--shadow)}
+.keybox.lock{background:linear-gradient(150deg,#FFF9EA,#FFEFC6 70%,#FFE4A3);box-shadow:0 0 0 2px #F6D98A inset, var(--shadow)}
+.keybox .kb{display:flex;align-items:center;gap:11px}
+.keybox .kico{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:25px;flex:0 0 auto;
+  background:#fff;box-shadow:0 4px 10px rgba(120,80,0,.14)}
+.keybox .ktx{min-width:0;flex:1}
+.keybox .ktx b{display:block;font-size:15.5px;font-weight:900;letter-spacing:-.03em}
+.keybox .ktx span{display:block;font-size:12.5px;font-weight:800;color:#6B5A2C;margin-top:1px}
+.keybox.ok .ktx span{color:#1C6B44}
+.keybox.lock .ktx span{color:#7A5A10}
+.keybox .kacts{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+.keybox .kacts a,.keybox .kacts button{
+  flex:1 1 auto;text-align:center;text-decoration:none;padding:11px 12px;border-radius:14px;
+  font-size:13.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+}
+.keybox .kacts .go{background:linear-gradient(180deg,#FFB020,#F08A00);color:#fff;box-shadow:0 3px 0 #C06E00}
+.keybox .kacts .soft{background:#fff;color:#7A5A10;box-shadow:0 0 0 1.6px #EFD9A0 inset}
+.keybox .kacts .pin{flex:0 0 auto;background:#fff;color:#8B6A20;box-shadow:0 0 0 1.6px #EBDDB8 inset;font-size:12.5px;padding:11px 12px}
+.prog{display:flex;align-items:center;gap:7px;margin-top:10px}
+.prog .bar{flex:1;height:9px;border-radius:99px;background:#fff;box-shadow:0 0 0 1.5px #EBDDB8 inset;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#FFC13B,#F59E0B);border-radius:99px;transition:width .4s ease}
+.prog b{font-size:11.5px;color:#8A6A1A;white-space:nowrap}
+.mission{margin-top:10px;font-size:12.8px;font-weight:800;color:#7A5A10;line-height:1.5;background:rgba(255,255,255,.6);border-radius:12px;padding:9px 11px}
+.mission b{color:#5C3F00}
+
+/* 게임 그리드 */
+.group{margin-top:18px}
+.group h3{margin:0 2px 8px;font-size:14px;font-weight:900;color:var(--ink2);letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.group h3 .c{font-size:11px;color:var(--muted);font-weight:900}
+.group .gdesc{margin:-1px 2px 9px;font-size:11.6px;font-weight:800;color:var(--muted);line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@media (min-width:640px){ .grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.gcard{
+  position:relative;background:#fff;border-radius:20px;padding:12px 11px 11px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:7px;cursor:pointer;overflow:hidden;
+  transition:transform .12s ease, box-shadow .12s ease;
+  text-align:left;
+}
+.gcard:active{transform:scale(.975)}
+.gcard .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:#F6F3FF;overflow:hidden}
+.gcard .ico img{width:100%;height:100%;object-fit:cover;border-radius:14px}
+.gcard .ttl{font-size:14.5px;font-weight:900;letter-spacing:-.03em;line-height:1.2}
+.gcard .dsc{font-size:11.8px;font-weight:700;color:var(--ink2);line-height:1.35;margin-top:-2px}
+.gcard .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.gcard .tags i{font-style:normal;font-size:10px;font-weight:900;padding:3px 6px;border-radius:7px;background:#F2EEFF;color:#5B3FD1}
+.gcard .tags i.new{background:#FFE9C6;color:#8A5B00}
+.gcard .tags i.off{background:#E9F9F0;color:#0D7A47}
+.gcard .modes{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.gcard .modes a{
+  font-size:10.5px;font-weight:900;text-decoration:none;color:#4B2FD1;background:#F3F0FF;
+  padding:4px 7px;border-radius:8px;box-shadow:0 0 0 1px #E3DBFF inset;
+}
+.gcard.locked{filter:saturate(.35) opacity(.78)}
+.gcard .lockbadge{
+  position:absolute;top:8px;right:8px;background:#2C2338;color:#fff;font-size:10px;font-weight:900;
+  padding:3px 7px;border-radius:8px;display:none;
+}
+.gcard.locked .lockbadge{display:block}
+.gcard .shade{display:none}
+
+/* 안내 카드 */
+.info{margin-top:18px;background:#fff;border-radius:22px;padding:15px 16px;box-shadow:var(--shadow);font-size:13px;color:var(--ink2);font-weight:700;line-height:1.6}
+.info b{color:var(--ink)}
+.info .rows{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.info .row{display:flex;gap:8px;align-items:flex-start}
+.info .row .e{flex:0 0 auto;font-size:16px}
+.info .offst{font-weight:900;color:#0D7A47}
+.info .offbtn{font-family:inherit;font-size:11.5px;font-weight:900;color:#4B2FD1;background:#F3F0FF;border:0;
+  border-radius:9px;padding:4px 8px;margin-left:4px;box-shadow:0 0 0 1.4px #E3DBFF inset}
+.info .offbtn:disabled{opacity:.5}
+footer{margin:20px 0 0;text-align:center;color:#A39BB8;font-size:12px;font-weight:700;line-height:1.7}
+footer a{color:#7B6FB0}
+
+/* 시트(모달) */
+.ov{position:fixed;inset:0;background:rgba(25,18,45,.55);display:none;place-items:center;padding:16px;z-index:80;backdrop-filter:blur(2px)}
+.ov.show{display:grid}
+.sheet{
+  width:100%;max-width:380px;background:#fff;border-radius:24px;padding:20px 18px 16px;text-align:center;
+  box-shadow:0 26px 60px rgba(20,10,40,.35);animation:pop .22s cubic-bezier(.2,1.5,.4,1);max-height:88vh;overflow:auto;
+}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.sheet .big{font-size:42px;line-height:1.1}
+.sheet h2{margin:6px 0 4px;font-size:20px;font-weight:900;letter-spacing:-.03em}
+.sheet p{margin:0 0 8px;font-size:13.5px;color:var(--ink2);font-weight:700;line-height:1.5}
+.sheet .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sheet .acts a,.sheet .acts button{
+  text-decoration:none;padding:13px;border-radius:15px;font-weight:900;font-size:14.5px;
+  background:#F4F1FF;color:#4B2FD1;box-shadow:0 0 0 1.6px #E3DBFF inset;
+}
+.sheet .acts .primary{background:linear-gradient(180deg,#8B6BFF,#6D4AFF);color:#fff;box-shadow:0 4px 0 #4A2BD6}
+.sheet .acts .gold{background:linear-gradient(180deg,#FFC13B,#F09800);color:#fff;box-shadow:0 4px 0 #C07000}
+.sheet .acts .ghost2{background:#F5F3F8;color:#5A5170;box-shadow:none}
+.pinin{
+  width:100%;padding:14px;border-radius:15px;border:0;background:#FBF9FF;box-shadow:0 0 0 2px #E7E0F8 inset;
+  font-size:24px;font-weight:900;letter-spacing:12px;text-align:center;color:#2C2338;
+}
+.pinmsg{min-height:17px;font-size:12.5px;font-weight:900;color:#D63C3C;margin-top:6px}
+.pintip{font-size:11.5px;color:var(--muted);font-weight:800;margin-top:4px}
+@keyframes pshake{0%,100%{transform:translateX(0)}18%{transform:translateX(-9px)}36%{transform:translateX(8px)}54%{transform:translateX(-6px)}72%{transform:translateX(4px)}88%{transform:translateX(-2px)}}
+.shake{animation:pshake .42s cubic-bezier(.36,.07,.19,.97)}
+.pinin.bad{box-shadow:0 0 0 2.4px #F09C9C inset;background:#FFF6F6}
+.keybox .kacts .lock{flex:0 0 auto;background:#2C2338;color:#fff;box-shadow:none;font-size:12.5px;padding:11px 12px}
+
+/* ⏱️ 놀이 시간 타이머 */
+.keybox .ptime{margin-top:11px;background:rgba(255,255,255,.78);border-radius:15px;padding:11px 12px;text-align:left;box-shadow:0 0 0 1.5px #E8E2FA inset}
+.keybox .ptime b{display:block;font-size:13.5px;font-weight:900;color:#3A2B6B;letter-spacing:-.02em}
+.keybox .ptime span{display:block;font-size:11.5px;font-weight:800;color:#6B5A9C;margin-top:2px;line-height:1.4}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chips button{padding:8px 11px;border:0;border-radius:11px;background:#fff;color:#5B3FD1;font-weight:900;font-size:12.5px;font-family:inherit;box-shadow:0 0 0 1.6px #E3DBFF inset;transition:transform .1s ease}
+.chips button:active{transform:scale(.95)}
+.chips button.on{background:linear-gradient(180deg,#8B6BFF,#6D4AFF);color:#fff;box-shadow:0 3px 0 #4A2BD6}
+.ptline{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:12.5px;font-weight:900;color:#1C6B44;background:rgba(255,255,255,.72);border-radius:13px;padding:9px 11px}
+.ptline b{font-size:15.5px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ptline .bar2{flex:1;height:8px;border-radius:99px;background:#fff;box-shadow:0 0 0 1.5px #A9E9C7 inset;overflow:hidden;min-width:40px}
+.ptline .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#3ED598,#12A05F);border-radius:99px;transition:width .4s ease}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,18px);
+  background:#221A38;color:#fff;font-weight:900;font-size:13.5px;padding:12px 17px;border-radius:14px;
+  box-shadow:0 14px 32px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.2s;z-index:95;
+  max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="top">
+      <img src="./assets/games/games-icon-192.png" alt="게임 오락실 아이콘" id="heroIcon">
+      <h1>채씨네 게임 오락실</h1>
+    </div>
+    <p>게임 18종 전부 — 부루마블·타이쿤·퍼즐·아케이드에 🧱 로블록스 놀이 월드 4종, 🃏 같은 그림 찾기, 🍡 탕후루 달인, 🏎️ 피클 카트 월드까지! (+ 🎹 터치 피아노) 🕹️</p>
+    <div class="who" id="whoBar" hidden>
+      <span id="whoEmoji">🦊</span>
+      <span id="whoName">윤진</span>
+      <span id="whoState"></span>
+      <span class="spwrap"><button class="sp lockbtn" id="lockNow" type="button">🔒 잠그기</button><button class="sp" id="changeWho" type="button">바꾸기</button></span>
+    </div>
+  </header>
+
+  <!-- 누구로 놀까요 -->
+  <section class="pickwho" id="pickWho">
+    <h2>🕹️ 누구로 놀까요?</h2>
+    <p>엄마·아빠는 가족 PIN으로 열고, 윤진·형원은 오늘의 공부 미션을 끝내면 열려요</p>
+    <div class="whogrid">
+      <button type="button" data-who="mom"><span class="e">👩</span><span class="n">엄마</span><span class="s">🔐 PIN</span></button>
+      <button type="button" data-who="dad"><span class="e">👨</span><span class="n">아빠</span><span class="s">🔐 PIN</span></button>
+      <button type="button" data-who="yunjin"><span class="e">🦊</span><span class="n">윤진</span><span class="s">초3 · 열쇠</span></button>
+      <button type="button" data-who="hyungwon"><span class="e">🐥</span><span class="n">형원</span><span class="s">7세 · 열쇠</span></button>
+    </div>
+  </section>
+
+  <!-- 열쇠 상태 -->
+  <section class="keybox ok" id="keyBox" hidden></section>
+
+  <!-- 게임 목록 -->
+  <div id="groups"></div>
+
+  <section class="info">
+    <b>🔑 오늘의 놀이 열쇠가 뭐예요?</b>
+    <div class="rows">
+      <div class="row"><span class="e">🦊</span><span><b>윤진</b> — 중학 수학 1단원(3문제)이나 영단어 1세트를 끝내면 열려요.</span></div>
+      <div class="row"><span class="e">🐥</span><span><b>형원</b> — 초등 수학 문제 5개를 맞히거나 1단원을 끝내면 열려요.</span></div>
+      <div class="row"><span class="e">👩</span><span><b>엄마·아빠</b> — 가족 PIN 4자리를 넣으면 열쇠 없이 모든 게임을 할 수 있어요.</span></div>
+      <div class="row"><span class="e">🎹</span><span><b>터치 피아노</b> — 음악은 열쇠 없이 <b>언제든 바로</b> 열려요. 맞는 건반이 반짝이며 동요를 가르쳐 줘요.</span></div>
+      <div class="row"><span class="e">🧱</span><span><b>로블록스 놀이 월드</b> — 블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을은 열쇠로 연 뒤 <b>20분 놀고 30분 쉬어요</b>(엄마·아빠는 무제한, 화면 아래 <b>⏳ 아이 시간</b>으로 리셋).</span></div>
+      <div class="row"><span class="e">⏱️</span><span><b>놀이 시간</b> — 열쇠를 열면 <b>15분</b>씩 놀 수 있어요. 시간을 다 쓰면 <b>퀘스트 3문제</b>를 더 풀어야 다시 열려요. 엄마·아빠는 부모 모드에서 간격(10·15·20·30분·무제한)을 바꿀 수 있어요.</span></div>
+      <div class="row"><span class="e">🌙</span><span>열쇠는 <b>매일 자정</b>에 새로 시작돼요. 오늘 공부한 만큼만 열려요.</span></div>
+      <div class="row"><span class="e">📴</span><span>게임 <b>18종 전부 인터넷 없이</b> 열려요. 한 번 열어 두면 기기에 저장돼서 차 안·와이파이 없을 때도 바로 돼요.<br><span id="offState" class="offst">오프라인 저장 상태 확인 중…</span> <button type="button" id="offSave" class="offbtn" hidden>지금 저장</button></span></div>
+    </div>
+  </section>
+
+  <footer>
+    채씨네 게임 오락실 · <a href="https://seyeonac4-cell.github.io/pokemon-quest/apps.html">📱 전체 앱 모음</a> · <a href="https://seyeonac4-cell.github.io/pokemon-quest/">⚡ 포켓몬 대시보드</a><br>
+    게임은 <b>홈 화면에 추가</b>해서 앱처럼 쓸 수 있어요.
+  </footer>
+</div>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="./study-key.js"></script>
+<script>
+/* ============================================================
+   1. 데이터
+   ============================================================ */
+var KID = { yunjin:{name:'윤진',emoji:'🦊'}, hyungwon:{name:'형원',emoji:'🐥'} };
+
+var GROUPS = [
+  { name:'🎲 보드 · 대결', list:[
+    { id:'marble', href:'marble.html', emoji:'🎲', icon:'assets/marble/marble-icon-192.png',
+      title:'세계여행 부루마블', desc:'주사위 굴려 세계여행! 별장·호텔·황금열쇠', tags:['2~4인','오프라인'] },
+    { id:'duo', href:'duo-arcade.html', emoji:'🏒', icon:'assets/duo-arcade/duo-arcade-icon-192.png',
+      title:'2인용 마주보기 오락실', desc:'태블릿 눕혀서 마주 앉아 4종 대결', tags:['2인','오프라인'] }
+  ]},
+  { name:'🔥 퍼즐', list:[
+    { id:'matchstick', href:'matchstick.html', emoji:'🔥', icon:'assets/matchstick/matchstick-icon-192.png',
+      title:'성냥개비 퍼즐', desc:'성냥 하나만 옮겨 식을 완성!', tags:['혼자','오프라인'] },
+    { id:'snake', href:'snake.html', emoji:'🐍', icon:'assets/snake/snake-icon-192.png',
+      title:'지렁이 대결', desc:'사과 먹고 길어지는 지렁이, 2인 대결', tags:['2인','오프라인'] },
+    { id:'pacman', href:'pacman.html', emoji:'👾', icon:'assets/pacman/pacman-icon-192.png',
+      title:'팩맨 미로', desc:'동전 먹고 파워 알약으로 고스트 잡기', tags:['혼자','오프라인'] },
+    { id:'memory-match', href:'memory-match.html', emoji:'🃏', icon:'assets/memory-match/memory-match-icon-192.png',
+      title:'같은 그림 찾기', desc:'카드 뒤집어 짝 맞히기! 별·최고 기록·2인 대결', tags:['2인','오프라인','NEW'] }
+  ]},
+  { name:'🍉 아케이드', list:[
+    { id:'suika', href:'suika.html', emoji:'🍉', icon:'assets/suika/suika-icon-192.png',
+      title:'수박게임', desc:'과일을 합쳐 수박 만들기!', tags:['2인 대결','오프라인'],
+      modes:[{label:'기본', href:'suika.html'},{label:'2인 대결', href:'suika.html?battle=1'},{label:'2048', href:'suika.html?mode=2048'}] },
+    { id:'pinball', href:'pinball.html', emoji:'🪩', icon:'assets/pinball/pinball-icon-192.png',
+      title:'핀볼 벽돌깨기', desc:'플리퍼 손맛! 벽돌을 다 깨면 클리어', tags:['혼자','오프라인'] }
+  ]},
+  { name:'🍳 타이쿤 · 코디', list:[
+    { id:'bungeoppang', href:'bungeoppang.html', emoji:'🐟', icon:'assets/bungeoppang/bungeoppang-icon-192.png',
+      title:'붕어빵 타이쿤', desc:'붕어빵 굽고 손님에게 팔아요', tags:['혼자','오프라인'] },
+    { id:'burger', href:'burger.html', emoji:'🍔', icon:'assets/burger/burger-icon-192.png',
+      title:'햄버거 타이쿤', desc:'패티 굽고 뒤집어 층층이 쌓아 서빙!', tags:['혼자','오프라인'] },
+    { id:'tanghulu', href:'tanghulu.html', emoji:'🍡', icon:'assets/tanghulu/tanghulu-icon-192.png',
+      title:'탕후루 달인', desc:'과일 꽂고 시럽 코팅! 라이브 ASMR 먹방', tags:['혼자','오프라인','NEW'] },
+    { id:'fashion-codi', href:'fashion-codi.html', emoji:'👗', icon:'assets/fashion-codi/fashion-codi-icon-192.png',
+      title:'패션 코디 & 쇼핑', desc:'주제에 맞게 옷 입히고 엄마에게 찜', tags:['혼자','오프라인'] }
+  ]},
+  { name:'🧱 로블록스 놀이 월드',
+    desc:'블록 월드 · 그로우 어 가든 · 드레스 투 임프레스 · 3D 가족 마을 — 열쇠를 열면 20분 놀고 30분 쉬어요 (엄마·아빠는 바로)',
+    list:[
+    { id:'block-world', href:'block-world.html', emoji:'🧱', icon:'assets/block-world/block-world-icon-192.png',
+      title:'블록 월드', desc:'점프맵·펫·자매 톡방이 있는 블록 세상', tags:['온라인 놀이','20분'] },
+    { id:'grow-garden', href:'grow-garden.html', emoji:'🌱', icon:'assets/grow-garden/grow-garden-icon-192.png',
+      title:'그로우 어 가든', desc:'씨앗 심고 물 주고 수확! 황금·무지개 작물', tags:['온라인 놀이','20분'] },
+    { id:'dress-up', href:'dress-up.html', emoji:'👗', icon:'assets/dress-up/dress-up-icon-192.png',
+      title:'드레스 투 임프레스', desc:'주제 맞춰 코디하고 런웨이 도전·자매 대결', tags:['온라인 놀이','20분'] },
+    { id:'world-3d', href:'world-3d.html', emoji:'🏡', icon:'assets/world-3d/world-3d-icon-192.png',
+      title:'3D 가족 마을 · 놀이터', desc:'3인칭·1인칭으로 걷는 진짜 3D 놀이터', tags:['온라인 놀이','20분'] }
+  ]},
+  { name:'🏎️ 레이싱',
+    desc:'3D 카트 레이싱 — 드리프트·코인·아이템 박스! 윤진·형원·엄마·아빠와 라이벌 8대 대결',
+    list:[
+    { id:'kart-race', href:'kart-race.html', emoji:'🏎️', icon:'assets/kart/kart-icon-192.png',
+      title:'피클 카트 월드', desc:'드리프트 미니터보·코인·아이템 박스 8대 3바퀴 레이스!', tags:['혼자','오프라인','NEW'] }
+  ]},
+  { name:'🎹 음악 놀이', list:[
+    { id:'piano', href:'piano.html?v=piano1', emoji:'🎹', icon:'assets/piano/piano-icon-192.png', free:true, badge:'🎹 열쇠 없이',
+      title:'터치 피아노', desc:'손가락으로 화음·글리산도! 동요 따라치기·녹음', tags:['열쇠 없이','오프라인'] }
+  ]}
+];
+
+/* ============================================================
+   2. 상태
+   ============================================================ */
+var S = { who: null, done: false, pin: '1212' };
+var PARENT_SPAN = 3 * 60 * 60 * 1000;   /* 부모 모드는 3시간까지만 (게임 페이지가 이어서 인정) */
+try { S.who = localStorage.getItem('lim:gamesWho') || null; } catch(e) {}
+var PIN_CACHE = 'lim:familyPin';
+var PIN_FALLBACK = '1212';   /* 가족 PIN(Firebase settings/pin)을 못 불러왔을 때만 쓰는 값 */
+try { S.pin = localStorage.getItem(PIN_CACHE) || PIN_FALLBACK; } catch(e) { S.pin = PIN_FALLBACK; }
+var pendingWho = null;       /* PIN을 기다리는 엄마/아빠 프로필 */
+
+function key(k, v){ try { if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){} return null; }
+function isParent(w){ return w === 'mom' || w === 'dad'; }
+function kidOf(w){ return KID[w] ? w : null; }
+function pinOk(v){ return String(v || '').trim() === String(S.pin || PIN_FALLBACK); }
+function parentName(w){ return w === 'dad' ? '아빠' : '엄마'; }
+
+function playLocked(){
+  if(!S.who || isParent(S.who)) return false;
+  var kid = kidOf(S.who); if(!kid) return false;
+  return StudyKey.isPlayLocked(kid);
+}
+function unlocked(){
+  if(!S.who) return false;
+  if(isParent(S.who)) return true;
+  if(!S.done) return false;
+  return !playLocked();
+}
+
+function paintWho(){
+  var bar = $('whoBar');
+  if(!S.who){ bar.hidden = true; return; }
+  bar.hidden = false;
+  var em = S.who === 'mom' ? '👩' : S.who === 'dad' ? '👨' : KID[S.who].emoji;
+  var nm = S.who === 'mom' ? '엄마' : S.who === 'dad' ? '아빠' : KID[S.who].name;
+  $('whoEmoji').textContent = em;
+  $('whoName').textContent = nm;
+  $('whoState').textContent = isParent(S.who) ? '🔓 부모 모드'
+    : (S.done ? (playLocked() ? '⏰ 퀘스트 필요' : '🔓 열쇠 완료') : '🔒 열쇠 필요');
+  $('pickWho').hidden = true;
+}
+
+function $(id){ return document.getElementById(id); }
+
+/* ============================================================
+   3. 열쇠 배너
+   ============================================================ */
+function paintKey(){
+  var box = $('keyBox');
+  if(!S.who){ box.hidden = true; return; }
+  box.hidden = false;
+
+  if(isParent(S.who)){
+    box.className = 'keybox ok';
+    box.innerHTML =
+      '<div class="kb"><div class="kico">🔓</div><div class="ktx">' +
+      '<b>바로 입장! 모든 게임이 열려 있어요</b>' +
+      '<span>' + (S.who==='mom'?'엄마':'아빠') + '는 열쇠 없이 게임을 할 수 있어요</span></div></div>' +
+      playChipsHtml() +
+      '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a>' +
+      '<button class="lock" type="button" id="lockNow2">🔒 잠그기</button></div>';
+    return;
+  }
+
+  var kid = kidOf(S.who);
+  var k = KID[kid];
+  var ps = StudyKey.playState(kid) || {};
+  var minTxt = StudyKey.minLabel(ps.minutes || 15);
+
+  /* ⏱️ 시간을 다 써서 다시 잠긴 상태 */
+  if(S.done && ps.locked){
+    var qn = ps.quest || 0, qneed = ps.questNeed || 3;
+    box.className = 'keybox lock';
+    box.innerHTML =
+      '<div class="kb"><div class="kico">⏰</div><div class="ktx">' +
+      '<b>' + k.emoji + ' ' + k.name + ', ' + minTxt + ' 놀이 시간이 끝났어요!</b>' +
+      '<span>퀘스트 ' + (qneed - qn) + '문제만 더 풀면 다시 ' + minTxt + ' 열려요</span></div></div>' +
+      '<div class="prog"><div class="bar"><i style="width:' + Math.round(qn/qneed*100) + '%"></i></div><b>퀘스트 ' + qn + ' / ' + qneed + '문제</b></div>' +
+      '<div class="kacts"><a class="go" href="' + StudyKey.KIDS[kid].math + '">🧮 ' + StudyKey.KIDS[kid].mathName + ' 풀러 가기</a>' +
+        (kid === 'yunjin' ? '<a class="soft" href="https://seyeonac4-cell.github.io/pokemon-quest/vocab.html">📖 영단어</a>' : '') + '</div>' +
+      '<div class="kacts"><button class="pin" type="button" id="momOpen">👩 엄마 PIN으로 ' + minTxt + ' 더 열어주기</button>' +
+        '<button class="soft" type="button" id="refreshKey">🔄 새로 확인</button></div>';
+    return;
+  }
+
+  if(S.done){
+    box.className = 'keybox ok';
+    box.innerHTML =
+      '<div class="kb"><div class="kico">🔑</div><div class="ktx">' +
+      '<b>' + k.emoji + ' ' + k.name + ', 오늘의 놀이 열쇠 완성!</b>' +
+      '<span>모든 게임이 열려 있어요. 마음껏 놀아요!</span></div></div>' +
+      (ps.unlimited
+        ? '<div class="ptline">⏱️ 놀이 시간 <b>무제한</b></div>'
+        : '<div class="ptline">⏱️ 남은 놀이 시간 <b id="playLeft">' + StudyKey.fmt(ps.rest || 0) + '</b>' +
+          '<div class="bar2"><i id="playBar" style="width:' + Math.min(100, Math.round((ps.rest||0)/((ps.minutes||15)*60)*100)) + '%"></i></div></div>' +
+          '<div class="mission">시간을 다 쓰면 <b>퀘스트 ' + (ps.questNeed||3) + '문제</b>를 더 풀어야 다시 열려요.</div>') +
+      '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a>' +
+      '<button class="soft" type="button" id="refreshKey">🔄 새로 확인</button></div>';
+    return;
+  }
+
+  var n = StudyKey.count(kid), need = StudyKey.need();
+  var pct = Math.min(100, Math.round(n / need * 100));
+  var mathName = StudyKey.KIDS[kid].mathName;
+  var mathHref = StudyKey.KIDS[kid].math;
+  box.className = 'keybox lock';
+  box.innerHTML =
+    '<div class="kb"><div class="kico">🔒</div><div class="ktx">' +
+    '<b>' + k.emoji + ' ' + k.name + '의 오늘의 놀이 열쇠</b>' +
+    '<span>공부 미션을 끝내면 모든 게임이 열려요</span></div></div>' +
+    '<div class="prog"><div class="bar"><i style="width:' + pct + '%"></i></div><b>오늘 ' + Math.min(n, need) + ' / ' + need + '문제</b></div>' +
+    '<div class="mission">' + (kid === 'yunjin'
+      ? '🧮 <b>중학 수학 1단원</b>을 끝내거나 <b>영단어 1세트</b>를 시험 보면 열려요.<br>문제 5개를 맞혀도 열려요!'
+      : '🧮 <b>초등 수학</b>에서 문제 5개를 맞히거나 <b>1단원(로켓 10칸)</b>을 끝내면 열려요.') + '</div>' +
+    '<div class="kacts">' +
+      '<a class="go" href="' + mathHref + '">' + mathName + ' 풀러 가기 →</a>' +
+      (kid === 'yunjin' ? '<a class="soft" href="https://seyeonac4-cell.github.io/pokemon-quest/vocab.html">📖 영단어</a>' : '') +
+    '</div>' +
+    '<div class="kacts"><button class="pin" type="button" id="momOpen">👩 엄마가 바로 열어주기</button>' +
+      '<button class="soft" type="button" id="refreshKey">🔄 다른 기기에서 했어요</button></div>';
+}
+
+/* ============================================================
+   3-b. ⏱️ 놀이 시간 (부모 모드 설정 · 남은 시간 표시)
+   ============================================================ */
+function playChipsHtml(){
+  var cur = StudyKey.playMinutes();
+  var opts = [[10,'10분'],[15,'15분'],[20,'20분'],[30,'30분'],[0,'무제한']];
+  var chips = opts.map(function(o){
+    return '<button type="button" data-pmin="' + o[0] + '"' + (cur === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
+  }).join('');
+  return '<div class="ptime"><b>⏱️ 놀이 시간 간격</b>' +
+    '<span>이 시간을 다 쓰면 아이는 퀘스트 3문제를 더 풀어야 다시 열려요</span>' +
+    '<div class="chips">' + chips + '</div></div>';
+}
+function setPlayChips(n){
+  n = Number(n);
+  if(!isFinite(n)) return;
+  StudyKey.setPlayMinutes(n);
+  var kid = kidOf(S.who);
+  if(kid && S.done && n > 0 && !StudyKey.playState(kid).started) StudyKey.ensurePlay(kid);
+  paintAll();
+  timerSync(true);
+  toast(n > 0 ? '⏱️ 놀이 시간을 ' + n + '분으로 바꿨어요' : '⏱️ 놀이 시간 제한을 없앴어요');
+}
+/* 1초마다 남은 시간만 갱신, 잠금 상태가 바뀌면 화면 전체를 다시 그린다 */
+var lastLocked = null;
+function timerSync(force){
+  if(!S.who || isParent(S.who)){ lastLocked = null; return; }
+  var kid = kidOf(S.who); if(!kid) return;
+  var ps = StudyKey.playState(kid); if(!ps) return;
+  var nowLocked = !!ps.locked;
+  if(lastLocked !== null && nowLocked !== lastLocked){
+    lastLocked = nowLocked;
+    paintAll();
+    return;
+  }
+  lastLocked = nowLocked;
+  if(force) return;
+  if(ps.unlimited || ps.locked) return;
+  var el = $('playLeft');
+  if(el){
+    el.textContent = StudyKey.fmt(ps.rest);
+    var bar = $('playBar');
+    if(bar && ps.minutes) bar.style.width = Math.max(0, Math.min(100, Math.round(ps.rest/(ps.minutes*60)*100))) + '%';
+  }
+}
+
+/* ============================================================
+   4. 게임 카드
+   ============================================================ */
+function renderGroups(){
+  var box = $('groups');
+  box.innerHTML = '';
+  GROUPS.forEach(function(g){
+    var sec = document.createElement('section');
+    sec.className = 'group';
+    sec.id = 'games';
+    var h = document.createElement('h3');
+    h.innerHTML = g.name + ' <span class="c">' + g.list.length + '개</span>';
+    sec.appendChild(h);
+    if(g.desc){
+      var gd = document.createElement('p');
+      gd.className = 'gdesc';
+      gd.textContent = g.desc;
+      sec.appendChild(gd);
+    }
+    var grid = document.createElement('div'); grid.className = 'grid';
+    g.list.forEach(function(it){ grid.appendChild(makeCard(it)); });
+    sec.appendChild(grid);
+    box.appendChild(sec);
+  });
+}
+function makeCard(it){
+  var card = document.createElement('article');
+  var free = !!it.free;
+  card.className = 'gcard' + (unlocked() || free ? '' : ' locked');
+  card.setAttribute('role', 'link');
+  card.setAttribute('tabindex', '0');
+  card.dataset.id = it.id;
+  card.dataset.href = it.href;
+  var tags = (it.tags||[]).map(function(t){
+    var cls = t === 'NEW' ? 'new' : (t === '오프라인' ? 'off' : '');
+    return '<i class="' + cls + '">' + t + '</i>';
+  }).join('');
+  var modes = (it.modes||[]).map(function(m){
+    return '<a href="' + m.href + '" data-mode="1" data-parent="' + it.id + '">' + m.label + '</a>';
+  }).join('');
+  card.innerHTML =
+    '<span class="lockbadge">' + (free ? (it.badge || '🔓 열쇠 없이') : '🔒 열쇠 필요') + '</span>' +
+    '<div class="ico"><img src="./' + it.icon + '" alt="" loading="lazy" onerror="this.parentNode.innerHTML=\'' + it.emoji + '\'"></div>' +
+    '<div class="ttl">' + it.title + '</div>' +
+    '<div class="dsc">' + it.desc + '</div>' +
+    (modes ? '<div class="modes">' + modes + '</div>' : '') +
+    '<div class="tags">' + tags + '</div>';
+  function go(e){
+    var t = e && e.target;
+    if(t && t.closest && t.closest('[data-mode]')){
+      e.preventDefault();
+      var href = t.getAttribute('href');
+      openGame(href, it);
+      return;
+    }
+    openGame(it.href, it);
+  }
+  card.addEventListener('click', go);
+  card.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(e); } });
+  return card;
+}
+function openGame(href, it){
+  if(unlocked() || (it && it.free)){ location.href = href; return; }
+  if(!S.who){ needWhoSheet(); return; }
+  if(S.done && playLocked()){ questSheet(it); return; }
+  lockedSheet(it);
+}
+
+/* ⏱️ 시간을 다 쓴 뒤 게임을 고를 때 */
+function questSheet(it){
+  var kid = kidOf(S.who), k = KID[kid];
+  var ps = StudyKey.playState(kid) || {};
+  var qn = ps.quest || 0, qneed = ps.questNeed || 3, minTxt = StudyKey.minLabel(ps.minutes || 15);
+  openSheet(
+    '<div class="big">⏰</div>' +
+    '<h2>' + minTxt + ' 놀이 시간이 끝났어요!</h2>' +
+    '<p>' + k.emoji + ' ' + k.name + '은(는) 퀘스트를 <b>' + qn + ' / ' + qneed + '</b>문제 맞혔어요.<br>' +
+    (qneed - qn) + '문제만 더 풀면 <b>' + minTxt + '</b>이 다시 열려요!</p>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  var a1 = document.createElement('a'); a1.className = 'gold'; a1.href = StudyKey.KIDS[kid].math;
+  a1.textContent = '🧮 ' + StudyKey.KIDS[kid].mathName + ' 풀러 가기';
+  acts.appendChild(a1);
+  if(kid === 'yunjin'){
+    var a2 = document.createElement('a'); a2.className = 'primary'; a2.href = 'https://seyeonac4-cell.github.io/pokemon-quest/vocab.html';
+    a2.textContent = '📖 영단어 1세트 시험 보기'; acts.appendChild(a2);
+  }
+  acts.appendChild(sheetBtn('👩 엄마 PIN으로 ' + minTxt + ' 더 열어주기', '', pinSheet));
+  acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
+  $('sheet').appendChild(acts);
+}
+
+/* ============================================================
+   5. 시트
+   ============================================================ */
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2100);
+}
+function openSheet(html){ $('sheet').innerHTML = html; $('ov').classList.add('show'); }
+function closeSheet(){ $('ov').classList.remove('show'); }
+function sheetBtn(label, cls, fn){
+  var b = document.createElement('button'); b.type = 'button'; b.className = cls||''; b.textContent = label;
+  b.addEventListener('click', fn); return b;
+}
+function needWhoSheet(){
+  openSheet('<div class="big">🕹️</div><h2>누구로 놀까요?</h2><p>먼저 위에서 이름을 골라 주세요.</p>');
+  var acts = document.createElement('div'); acts.className = 'acts';
+  acts.appendChild(sheetBtn('이름 고르기', 'primary', function(){ closeSheet(); window.scrollTo({top:0,behavior:'smooth'}); }));
+  $('sheet').appendChild(acts);
+}
+function lockedSheet(it){
+  var kid = kidOf(S.who), k = KID[kid];
+  var n = StudyKey.count(kid), need = StudyKey.need();
+  var mathHref = StudyKey.KIDS[kid].math;
+  openSheet(
+    '<div class="big">🔒</div>' +
+    '<h2>' + it.title + '</h2>' +
+    '<p>' + k.emoji + ' ' + k.name + '은(는) 오늘의 공부 미션을 먼저 끝내야 해요.<br>' +
+    '지금 <b>' + Math.min(n, need) + ' / ' + need + '</b>문제를 맞혔어요!</p>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  var a1 = document.createElement('a'); a1.className = 'gold'; a1.href = mathHref;
+  a1.textContent = '🧮 ' + StudyKey.KIDS[kid].mathName + ' 풀러 가기';
+  acts.appendChild(a1);
+  if(kid === 'yunjin'){
+    var a2 = document.createElement('a'); a2.className = 'primary'; a2.href = 'https://seyeonac4-cell.github.io/pokemon-quest/vocab.html';
+    a2.textContent = '📖 영단어 1세트 시험 보기'; acts.appendChild(a2);
+  }
+  acts.appendChild(sheetBtn('🔄 공부했어요! 새로 확인', '', function(){ closeSheet(); refreshKey(); }));
+  acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
+  $('sheet').appendChild(acts);
+}
+function shakeSheet(){
+  var sh = $('sheet'); if(!sh) return;
+  sh.classList.remove('shake'); void sh.offsetWidth; sh.classList.add('shake');
+  clearTimeout(shakeSheet._t);
+  shakeSheet._t = setTimeout(function(){ sh.classList.remove('shake'); }, 520);
+}
+/* 아이들 프로필은 그대로 두고, 엄마·아빠가 PIN으로 오늘 열쇠를 열어주는 시트 */
+function pinSheet(){
+  var kid = kidOf(S.who);
+  if(!kid) return;
+  openSheet(
+    '<div class="big">👩</div><h2>엄마가 열어줄게요</h2>' +
+    '<p>' + KID[kid].emoji + ' ' + KID[kid].name + '의 오늘 놀이 열쇠를 지금 열어 줍니다.<br>' +
+    '<small style="color:#8B84A3">가족 PIN 4자리를 넣어 주세요</small></p>' +
+    '<input class="pinin" id="pinIn" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">' +
+    '<div class="pinmsg" id="pinMsg"></div>' +
+    '<div class="pintip">가족 PIN은 가족 대시보드 설정과 같아요</div>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  acts.appendChild(sheetBtn('🔓 열어주기', 'primary', function(){
+    var inp = $('pinIn'); if(!inp) return;
+    var v = (inp.value || '').replace(/\D/g, '');
+    if(!v){ $('pinMsg').textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+    if(v.length !== 4){ $('pinMsg').textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+    if(pinOk(v)){
+      StudyKey.markDone(kid, 'mom', true);
+      if(StudyKey.isPlayLocked(kid) || !StudyKey.playState(kid).started) StudyKey.grantPlay(kid, 'mom');
+      S.done = true;
+      closeSheet();
+      paintAll();
+      timerSync(true);
+      toast('🔓 ' + KID[kid].name + ' 오늘 놀이 열쇠를 열었어요!');
+    }else{
+      $('pinMsg').textContent = 'PIN이 맞지 않아요. 다시 해볼까요?';
+      inp.value = ''; inp.classList.add('bad'); shakeSheet(); inp.focus();
+    }
+  }));
+  acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
+  $('sheet').appendChild(acts);
+  var inp = $('pinIn');
+  if(inp){
+    inp.addEventListener('input', function(){
+      inp.value = (inp.value || '').replace(/\D/g, '').slice(0, 4);
+      inp.classList.remove('bad'); var m = $('pinMsg'); if(m) m.textContent = '';
+    });
+  }
+  setTimeout(function(){ var i = $('pinIn'); if(i) i.focus(); }, 80);
+}
+
+/* ============================================================
+   5-b. 부모 모드 PIN 잠금
+   엄마·아빠를 고르면 반드시 가족 PIN 4자리를 거쳐야 입장
+   ============================================================ */
+function askParentPin(w){
+  pendingWho = w;
+  var em = w === 'dad' ? '👨' : '👩';
+  var nm = parentName(w);
+  openSheet(
+    '<div class="big">' + em + '</div><h2>' + nm + ' 모드 열기</h2>' +
+    '<p>' + em + ' <b>' + nm + '</b>는 <b>가족 PIN 4자리</b>를 넣어야 모든 게임이 열려요.<br>' +
+    '<small style="color:#8B84A3">아이들이 몰래 바꾸지 못하게 잠가 두었어요</small></p>' +
+    '<input class="pinin" id="pinIn" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">' +
+    '<div class="pinmsg" id="pinMsg"></div>' +
+    '<div class="pintip">가족 PIN은 가족 대시보드 설정과 같아요</div>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  acts.appendChild(sheetBtn('🔓 ' + nm + '로 열기', 'primary', function(){ tryParentPin(); }));
+  acts.appendChild(sheetBtn('🦊 윤진·형원으로 놀기', 'ghost2', function(){
+    pendingWho = null; closeSheet();
+    toast('이름을 다시 골라 주세요');
+  }));
+  $('sheet').appendChild(acts);
+  var inp = $('pinIn');
+  if(inp){
+    inp.addEventListener('input', function(){
+      inp.value = (inp.value || '').replace(/\D/g, '').slice(0, 4);
+      inp.classList.remove('bad'); var m = $('pinMsg'); if(m) m.textContent = '';
+      if(inp.value.length === 4){ clearTimeout(askParentPin._t); askParentPin._t = setTimeout(tryParentPin, 120); }
+    });
+  }
+  setTimeout(function(){ var i = $('pinIn'); if(i) i.focus(); }, 80);
+}
+function tryParentPin(){
+  var inp = $('pinIn'); if(!inp) return;
+  var msg = $('pinMsg');
+  var v = (inp.value || '').replace(/\D/g, '');
+  if(!v){ if(msg && !msg.textContent) msg.textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+  if(v.length !== 4){ if(msg) msg.textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+  if(pinOk(v)){
+    var w = pendingWho;
+    pendingWho = null;
+    closeSheet();
+    enterWho(w);
+    toast('🔓 ' + parentName(w) + '로 입장! 모든 게임이 열려 있어요');
+    return;
+  }
+  if(msg) msg.textContent = 'PIN이 맞지 않아요. 다시 해볼까요?';
+  inp.value = '';
+  inp.classList.add('bad');
+  shakeSheet();
+  inp.focus();
+}
+
+/* ============================================================
+   6. 동작
+   ============================================================ */
+function paintAll(){
+  paintWho();
+  paintKey();
+  renderGroups();
+}
+function chooseWho(w){
+  /* 엄마·아빠는 PIN을 거쳐야만 입장 (아이들이 눌러서 봉인 해제하지 못하게) */
+  if(isParent(w)){ askParentPin(w); return; }
+  enterWho(w);
+}
+function enterWho(w){
+  if(!w) return;
+  S.who = w;
+  try { localStorage.setItem('lim:gamesWho', w); } catch(e){}
+  if(isParent(w)){
+    try { localStorage.setItem('lim:parentUntil', String(Date.now() + PARENT_SPAN)); } catch(e){}
+  }else{
+    try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
+  }
+  S.done = isParent(w) ? true : StudyKey.isDone(w);
+  if(!isParent(w) && S.done) StudyKey.ensurePlay(w);   /* ⏱️ 놀이 시간 시작 */
+  paintAll();
+  if(!isParent(w)) refreshKey(true);
+  timerSync(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+/* 이름 고르기 화면으로 돌아가기 = 잠그기 */
+function backToPicker(msg){
+  pendingWho = null;
+  S.who = null; S.done = false;
+  try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
+  try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
+  closeSheet();
+  paintWho(); paintKey();
+  $('pickWho').hidden = false;
+  renderGroups();
+  lastLocked = null;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if(msg) toast(msg);
+}
+function refreshKey(quiet){
+  var kid = kidOf(S.who);
+  if(!kid) return;
+  S.done = StudyKey.isDone(kid);
+  paintAll();
+  if(S.done){ startPlayIfNeeded(kid); if(!quiet) toast('🔓 오늘의 놀이 열쇠가 열려 있어요!'); return; }
+  StudyKey.sync(kid).then(function(remote){
+    if(remote){
+      S.done = true;
+      startPlayIfNeeded(kid);   /* ⏱️ 다른 기기·공부 앱에서 연 열쇠도 이 기기에서 놀이 시간을 시작한다 */
+      paintAll();
+      timerSync(true);
+      toast('🔓 열쇠를 찾았어요! 모든 게임이 열려요');
+    }else if(!quiet){
+      toast('아직 열쇠가 없어요. 공부 미션을 먼저 해요!');
+    }
+  });
+}
+/* 열쇠는 열려 있는데 놀이 시간이 아직 시작되지 않았으면 지금 시작한다.
+   (서버에서 열쇠를 받아 온 경우·앱을 다시 열어 시간 기록이 비어 있는 경우)
+   이미 시간을 다 써서 잠긴 상태(locked)면 새로 열어 주지 않는다. */
+function startPlayIfNeeded(kid){
+  if(!kid) return;
+  var ps = StudyKey.playState(kid);
+  if(!ps || ps.unlimited || ps.started || ps.locked) return;
+  StudyKey.ensurePlay(kid);
+  paintAll();
+  timerSync(true);
+}
+
+document.querySelectorAll('.whogrid button').forEach(function(b){
+  b.addEventListener('click', function(){ chooseWho(b.dataset.who); });
+});
+$('changeWho').addEventListener('click', function(){ backToPicker(); });
+$('lockNow').addEventListener('click', function(){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); });
+document.addEventListener('click', function(e){
+  var chip = (e.target && e.target.closest) ? e.target.closest('[data-pmin]') : null;
+  if(chip){ setPlayChips(chip.getAttribute('data-pmin')); return; }
+  if(e.target && e.target.id === 'momOpen'){ pinSheet(); }
+  if(e.target && e.target.id === 'lockNow2'){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); }
+  if(e.target && e.target.id === 'refreshKey'){ refreshKey(); }
+  if(e.target && e.target.id === 'toGames'){ e.preventDefault(); var g = document.querySelector('.group'); if(g) g.scrollIntoView({behavior:'smooth'}); }
+});
+$('ov').addEventListener('click', function(e){ if(e.target === $('ov')) closeSheet(); });
+
+/* 가족 PIN 불러오기 (오프라인이면 마지막 값/0000 사용) */
+(function loadPin(){
+  fetch('https://pokemon-quest-lim-default-rtdb.asia-southeast1.firebasedatabase.app/family-lim-7660/settings/pin.json', { cache:'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(v){
+      if(typeof v === 'string' && /^\d{4}$/.test(v)){
+        S.pin = v;
+        try { localStorage.setItem(PIN_CACHE, v); } catch(e){}
+      }
+    })
+    .catch(function(){});
+})();
+
+/* 시작 */
+if(S.who && KID[S.who]){
+  S.done = StudyKey.isDone(S.who);
+  if(S.done) StudyKey.ensurePlay(S.who);   /* ⏱️ 새로 열어도 놀이 시간은 이어진다 */
+} else if(S.who && isParent(S.who)){
+  /* 저장된 부모 프로필도 다시 PIN을 받는다 (아이 기기에 엄마로 남아 있지 않게) */
+  pendingWho = S.who;
+  S.who = null;
+  S.done = false;
+  try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
+  try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
+} else {
+  S.who = null;
+}
+paintAll();
+if(pendingWho){ askParentPin(pendingWho); }
+if(S.who && kidOf(S.who) && !S.done) refreshKey(true);
+timerSync(true);
+setInterval(function(){ timerSync(); }, 1000);
+/* 부모 모드에서 바꾼 놀이 시간 간격을 다른 기기에서도 받아 온다 */
+StudyKey.pullPlayMinutes().then(function(){ if(S.who) paintAll(); });
+
+/* 자정이 지나 앱을 다시 열면 열쇠를 새로 확인 (하루 지난 열림이 남지 않게) */
+var dayAtLoad = StudyKey.today();
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) return;
+  if(StudyKey.today() !== dayAtLoad){
+    dayAtLoad = StudyKey.today();
+    S.done = S.who && isParent(S.who) ? true : (S.who ? StudyKey.isDone(S.who) : false);
+    paintAll();
+  }
+});
+
+if(navigator.serviceWorker){ navigator.serviceWorker.register('./sw.js', { scope:'./' }).catch(function(){}); }
+
+/* 테스트/확인용 */
+window.__gh = {
+  state: function(){ return { who:S.who, done:S.done, unlocked:unlocked(), pin:S.pin, pending:pendingWho, errs:window.__errs.slice(0,5) }; },
+  choose: chooseWho,
+  key: StudyKey,
+  play: function(){ var k = S.who && kidOf(S.who); return k ? StudyKey.playState(k) : null; },
+  playSet: setPlayChips
+};
+
+/* ============================================================
+   📴 오프라인 저장 상태
+   · 게임 18종이 기기에 다 담겼는지 보여 주고, '지금 저장'으로 다시 받는다
+   · (설치형 앱으로 열어도 이 줄만 보면 오프라인 준비가 됐는지 알 수 있다)
+   ============================================================ */
+window.__offline = (function offlineStatus(){
+  var GAMES = ['marble','duo-arcade','matchstick','snake','pacman','memory-match','suika','pinball',
+               'bungeoppang','burger','tanghulu','fashion-codi','block-world','grow-garden','dress-up','world-3d','kart-race','piano']
+              .map(function(n){ return './' + n + '.html'; });
+  var el = $('offState'), btn = $('offSave');
+  var state = { total: GAMES.length, missing: GAMES.length, ready: false };
+  if(!el) return state;
+  if(!('caches' in window) || !navigator.serviceWorker){
+    el.textContent = '이 브라우저는 오프라인 저장을 지원하지 않아요';
+    return state;
+  }
+  function missingList(){
+    return Promise.all(GAMES.map(function(p){
+      return caches.match(p, { ignoreSearch:true }).then(function(r){ return r ? null : p; }).catch(function(){ return p; });
+    })).then(function(rows){ return rows.filter(Boolean); });
+  }
+  function paint(){
+    return missingList().then(function(miss){
+      state.missing = miss.length; state.ready = miss.length === 0;
+      if(state.ready){
+        el.textContent = '✅ 게임 ' + GAMES.length + '종 모두 저장됨 — 인터넷 없이 열려요';
+        if(btn) btn.hidden = true;
+      }else{
+        el.textContent = '⏳ ' + (GAMES.length - miss.length) + ' / ' + GAMES.length + '종 저장됨 — 인터넷이 될 때 한 번만 더 열어 두면 돼요';
+        if(btn) btn.hidden = false;
+      }
+      return state;
+    }).catch(function(){ el.textContent = '저장 상태를 확인할 수 없어요'; return state; });
+  }
+  /* 저장이 끝날 때까지 잠깐씩 다시 확인한다 (처음 설치하면 몇 초 걸려요) */
+  var pollT = 0, pollN = 0;
+  function poll(){
+    clearTimeout(pollT);
+    if(pollN++ > 40) return;
+    pollT = setTimeout(function(){ paint().then(function(s){ if(s && !s.ready) poll(); }); }, 1500);
+  }
+  if(btn){
+    btn.addEventListener('click', function(){
+      btn.disabled = true;
+      el.textContent = '저장하는 중…';
+      var c = navigator.serviceWorker.controller;
+      if(c){ try { c.postMessage({ type:'ARCADE_PRECACHE' }); } catch(e){} }
+      [1200, 3000, 6000, 10000].forEach(function(ms){ setTimeout(paint, ms); });
+      setTimeout(function(){ btn.disabled = false; paint(); }, 11000);
+    });
+  }
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('message', function(e){
+      if(e.data && e.data.type === 'ARCADE_PRECACHE_DONE'){ pollN = 0; paint(); }
+    });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || state.ready) return;
+    pollN = 0; paint().then(function(){ poll(); });
+  });
+  if(navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(function(){ setTimeout(function(){ paint().then(function(s){ if(s && !s.ready) poll(); }); }, 900); }).catch(function(){});
+  }
+  paint().then(function(s){ if(s && !s.ready) poll(); });
+  return state;
+})();
+</script>
+<script>
+/* 새 버전 자동 반영 — version.json 의 v 가 바뀌면 새로고침 (오프라인이면 조용히 넘어감) */
+(function(){
+  var APP_VERSION = 'arcade-1';
+  function checkVersion(){
+    if(!window.fetch) return;
+    fetch('./version.json?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.v || j.v === APP_VERSION) return;
+        var key = 'arcade:verTried:' + j.v;
+        try { if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch(e){}
+        location.reload();
+      }).catch(function(){});
+  }
+  setInterval(checkVersion, 120000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(checkVersion, 1200); });
+})();
+</script>
+<script src="./pwa-install.js"></script>
+</body>
+</html>
