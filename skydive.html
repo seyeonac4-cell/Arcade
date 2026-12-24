@@ -1,0 +1,1883 @@
+<!doctype html>
+<!--
+  스카이다이브 미니게임 (단일 HTML 소스)
+  =====================================================
+  · 이 파일 하나로 동작합니다. 별도 CSS/JS/이미지/서버가 필요 없습니다.
+    오락실에 넣을 때는 이 파일을 그대로 복사해 링크만 걸면 됩니다.
+  · 원래 뮤즈 앱(React + 서버 기록 저장)을 피클 공유용으로 단일 파일로 옮긴 것입니다.
+    게임 규칙·캐릭터·소리·난이도 3단계는 원본과 같습니다.
+  · 기록은 브라우저 localStorage에 저장됩니다.
+    - 'skydive-best'       최고 점수
+    - 'skydive-difficulty' 마지막으로 고른 속도 (easy/normal/hard)
+    - 'skydive-recent'     최근 기록 목록 (JSON 배열, 최대 20개)
+    기기·브라우저마다 기록이 따로 쌓입니다.
+  · 소리는 WebAudio 합성이라 음원 파일이 없습니다. (바람·효과음·팡파레)
+  · 난이도 수치(낙하 속도·점수 배율 등)는 아래 스크립트의 DIFFS 객체에서 바꿉니다.
+  · 시작 화면의 '소스 파일 내려받기' 버튼은 이 페이지 자체를 .html로 저장합니다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%237dd3fc'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle'%3E%F0%9F%AA%82%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest-skydive.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/skydive/skydive-icon-180.png">
+<meta name="theme-color" content="#7dd3fc">
+<title>스카이다이브</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:#7dd3fc;color:#0c2d48;
+    font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  }
+  button{font-family:inherit;cursor:pointer;border:0;min-height:2.25rem}
+  button:active{transform:scale(.95)}
+  .app{max-width:34rem;margin:0 auto;height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;padding:.5rem .75rem 0}
+  /* 계기판 */
+  .gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;padding-bottom:.5rem}
+  .gauge{background:rgba(255,255,255,.85);border-radius:1rem;padding:.375rem .5rem;text-align:center;box-shadow:0 1px 2px rgba(12,45,72,.12)}
+  .gauge.accent{background:#0c2d48;color:#fff}
+  .gauge .label{font-size:11px;font-weight:700;color:#0369a1}
+  .gauge.accent .label{color:#7dd3fc}
+  .gauge .value{font-size:15px;font-weight:900;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .gauge .value.big{font-size:16px}
+  /* 상태 줄 */
+  .status{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding-bottom:.5rem;font-size:14px;font-weight:700}
+  .status .badge{background:rgba(255,255,255,.7);border-radius:999px;padding:.15rem .5rem;font-size:12px;white-space:nowrap}
+  .status .tools{display:flex;gap:.375rem}
+  .status .tools .home-btn{display:grid;place-items:center;text-decoration:none;color:#0c2d48}
+  .icon-btn{width:2.25rem;height:2.25rem;border-radius:999px;background:rgba(255,255,255,.85);font-size:16px;box-shadow:0 1px 2px rgba(12,45,72,.15);padding:0}
+  /* 게임 화면 */
+  .stage{position:relative;flex:1;min-height:300px}
+  #wrap{
+    position:relative;height:100%;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;
+    overflow:hidden;border-radius:1.75rem;box-shadow:0 10px 25px rgba(12,45,72,.25);
+    outline:4px solid rgba(255,255,255,.6);outline-offset:-4px;
+  }
+  canvas{display:block;height:100%;width:100%}
+  .alt-gauge{
+    pointer-events:none;position:absolute;right:.625rem;top:50%;height:52%;width:.875rem;
+    transform:translateY(-50%);border-radius:999px;background:rgba(255,255,255,.45);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
+  }
+  .alt-gauge .danger{position:absolute;left:0;right:0;bottom:0;background:rgba(248,113,113,.8);border-radius:0 0 999px 999px}
+  .alt-gauge .perfect{position:absolute;left:0;right:0;background:rgba(52,211,153,.9)}
+  .alt-gauge .dot{
+    position:absolute;left:50%;width:1rem;height:1rem;transform:translate(-50%,50%);
+    border-radius:999px;border:2px solid #fff;background:#fb7185;box-shadow:0 1px 4px rgba(0,0,0,.3);
+  }
+  .alt-label{
+    pointer-events:none;position:absolute;right:.25rem;top:16%;background:rgba(255,255,255,.75);
+    border-radius:999px;padding:.1rem .375rem;font-size:10px;font-weight:900;color:#047857;
+  }
+  .banner{
+    pointer-events:none;position:absolute;left:50%;top:.75rem;transform:translateX(-50%);
+    white-space:nowrap;border-radius:999px;padding:.375rem 1rem;font-weight:900;box-shadow:0 8px 20px rgba(12,45,72,.25);
+  }
+  .banner.msg{background:rgba(255,255,255,.92);color:#075985;font-size:14px}
+  .banner.go{background:#10b981;color:#fff;font-size:16px;animation:pulse 1s infinite}
+  .banner.late{background:#fbbf24;color:#451a03;font-size:16px;animation:pulse 1s infinite}
+  .banner.now{background:#ef4444;color:#fff;font-size:16px;animation:pulse .6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.banner{animation:none}}
+  /* 오버레이 카드 */
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,47,73,.25);padding:1rem}
+  .overlay[hidden]{display:none}
+  .card{
+    display:flex;max-height:100%;width:100%;max-width:20rem;flex-direction:column;align-items:center;
+    overflow-y:auto;border-radius:1.75rem;background:rgba(255,255,255,.96);
+    padding:.875rem 1rem;text-align:center;box-shadow:0 25px 50px rgba(8,47,73,.35);
+  }
+  .card .emoji{font-size:30px;line-height:1;margin:0}
+  .card .emoji.big{font-size:48px}
+  .card h1{margin:.25rem 0 0;font-size:26px;font-weight:900;letter-spacing:-.02em;line-height:1.2}
+  .card h2{margin:.25rem 0 0;font-size:24px;font-weight:900;line-height:1.25}
+  .card .desc{margin:.25rem 0 0;font-size:13px;font-weight:600;line-height:1.45;color:rgba(12,74,110,.85)}
+  .card ul{margin:.5rem 0 0;padding:0;list-style:none;text-align:left;font-size:13px;font-weight:700;line-height:1.55}
+  .card .pick-label{margin:.625rem 0 0;font-size:12px;font-weight:900;color:#0369a1}
+  .diff-picker{display:grid;width:100%;grid-template-columns:repeat(3,1fr);gap:.375rem;margin-top:.375rem}
+  .diff-picker button{border-radius:1rem;padding:.375rem .25rem;background:#f0f9ff;color:#0c4a6e;box-shadow:0 1px 2px rgba(12,45,72,.1)}
+  .diff-picker button[aria-pressed="true"]{background:#0c2d48;color:#fff;box-shadow:0 0 0 2px #fb7185}
+  .diff-picker .d-emoji{display:block;font-size:16px;line-height:1}
+  .diff-picker .d-label{display:block;margin-top:.125rem;font-size:13px;font-weight:900;line-height:1.25}
+  .diff-picker .d-desc{display:block;font-size:10px;font-weight:700;line-height:1.25;color:rgba(3,105,161,.85)}
+  .diff-picker button[aria-pressed="true"] .d-desc{color:#bae6fd}
+  .primary{
+    margin-top:.75rem;width:100%;border-radius:999px;background:#fb7185;color:#fff;
+    padding:.75rem 1.5rem;font-size:18px;font-weight:900;box-shadow:0 10px 20px rgba(225,29,72,.35);
+  }
+  .primary.huge{padding:.875rem 1.5rem;font-size:20px;margin-top:1rem}
+  .secondary{
+    margin-top:.5rem;width:100%;border-radius:999px;background:#fff;color:#075985;
+    padding:.75rem 1.5rem;font-size:16px;font-weight:900;box-shadow:0 2px 6px rgba(12,45,72,.15);
+  }
+  .card .best-line{margin:.375rem 0 0;font-size:13px;font-weight:900;color:#075985}
+  .card .recent-line{margin:.25rem 0 0;font-size:12px;font-weight:600;color:rgba(12,74,110,.7)}
+  .card .new-best{margin:.25rem 0 0;background:#fcd34d;color:#78350f;border-radius:999px;padding:.125rem .75rem;font-size:14px;font-weight:900}
+  .card .final-score{margin:.5rem 0 0;font-size:36px;font-weight:900;color:#e11d48;line-height:1.1;font-variant-numeric:tabular-nums}
+  .card dl{margin:.75rem 0 0;width:100%;display:flex;flex-direction:column;gap:.25rem;font-size:14px;font-weight:700}
+  .card dl .row{display:flex;align-items:center;justify-content:space-between;background:#f0f9ff;border-radius:.75rem;padding:.375rem .75rem}
+  .card dl dt,.card dl dd{margin:0}
+  .card dl dd{font-variant-numeric:tabular-nums}
+  .card .home-link{
+    margin-top:.25rem;background:none;color:#0369a1;font-size:13px;font-weight:900;
+    text-decoration:none;padding:.375rem .5rem;
+  }
+  .source-btn{
+    margin-top:.625rem;background:none;color:#0369a1;font-size:12px;font-weight:800;
+    text-decoration:underline;text-underline-offset:3px;padding:.375rem .5rem;
+  }
+  /* 조작 버튼 */
+  .controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;padding:.75rem 0}
+  .controls .arrows{display:flex;gap:.5rem}
+  .controls .arrow{
+    height:4rem;flex:1;border-radius:1.5rem;background:rgba(255,255,255,.9);
+    font-size:30px;font-weight:900;box-shadow:0 2px 6px rgba(12,45,72,.18);touch-action:none;
+  }
+  .controls .arrow:active{background:#e0f2fe}
+  .controls .deploy{
+    height:4rem;border-radius:999px;background:#fb7185;color:#fff;padding:0 1.25rem;
+    font-size:18px;font-weight:900;box-shadow:0 10px 20px rgba(225,29,72,.35);white-space:nowrap;
+  }
+  .controls .deploy:disabled{background:rgba(255,255,255,.5);color:rgba(12,74,110,.4);box-shadow:none;cursor:default}
+  .controls .deploy:disabled:active{transform:none}
+  .controls .boost{
+    height:4rem;border-radius:1.5rem;background:rgba(255,255,255,.9);padding:0 .25rem;
+    font-size:15px;font-weight:900;box-shadow:0 2px 6px rgba(12,45,72,.18);touch-action:none;white-space:nowrap;
+  }
+  .controls .boost:active{background:#e0f2fe}
+  @media (max-width:380px){
+    .controls{gap:.375rem}
+    .controls .arrows{gap:.375rem}
+    .controls .arrow{font-size:24px}
+    .controls .deploy{padding:0 .625rem;font-size:15px}
+    .controls .boost{font-size:12px;padding:0 .125rem}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="gauges" aria-label="게임 계기판">
+    <div class="gauge"><div class="label">고도</div><div class="value" id="g-alt">2,400m</div></div>
+    <div class="gauge"><div class="label">속도</div><div class="value" id="g-speed">0km/h</div></div>
+    <div class="gauge accent"><div class="label">점수</div><div class="value" id="g-score">0</div></div>
+    <div class="gauge"><div class="label">최고 기록</div><div class="value big" id="g-best">0</div></div>
+  </header>
+
+  <div class="status">
+    <span id="hearts" aria-label="하트 3개">❤️❤️❤️</span>
+    <span id="collect">⭐ 0 · ☁️ 0</span>
+    <span class="badge" id="diff-badge">🪂 신나게</span>
+    <span class="tools">
+      <a class="icon-btn home-btn" id="home-btn" href="./games.html" aria-label="게임 오락실로 돌아가기" title="게임 오락실로">🏠</a>
+      <button type="button" class="icon-btn" id="mute-btn" aria-label="소리 끄기">🔊</button>
+      <button type="button" class="icon-btn" id="pause-btn" aria-label="일시정지" hidden>⏸️</button>
+    </span>
+  </div>
+
+  <div class="stage">
+    <div id="wrap">
+      <canvas id="canvas" aria-label="스카이다이브 게임 화면"></canvas>
+      <div class="alt-gauge" aria-hidden="true">
+        <div class="danger" id="alt-danger"></div>
+        <div class="perfect" id="alt-perfect"></div>
+        <div class="dot" id="alt-dot"></div>
+      </div>
+      <div class="alt-label" aria-hidden="true">낙하산 구간</div>
+      <div class="banner msg" id="banner" role="status" hidden></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+  </div>
+
+  <nav class="controls" aria-label="게임 조작">
+    <div class="arrows">
+      <button type="button" class="arrow" id="btn-left" aria-label="왼쪽으로 이동">◀</button>
+      <button type="button" class="arrow" id="btn-right" aria-label="오른쪽으로 이동">▶</button>
+    </div>
+    <button type="button" class="deploy" id="btn-deploy" aria-label="낙하산 펴기" disabled>🪂 낙하산 펴기</button>
+    <button type="button" class="boost" id="btn-boost" aria-label="빠르게 내려가기">⬇ 쌩쌩 빠르게</button>
+  </nav>
+</div>
+
+<script>
+"use strict";
+/* ===== 게임 로직 (원본 App.tsx에서 그대로 옮김: 난이도·진행·그리기) ===== */
+(() => {
+  // logic.ts
+  var DIFFS = {
+    easy: {
+      label: "느긋하게",
+      emoji: "\uD83D\uDC22",
+      desc: "천천히 · 하트 4개",
+      fall: 102,
+      boostFall: 152,
+      chuteFall: 34,
+      chuteBoostFall: 62,
+      speed: 178,
+      boostSpeed: 242,
+      chuteSpeed: 22,
+      chuteBoostSpeed: 48,
+      spawnMul: 1.18,
+      obstacleAdd: -0.09,
+      scoreMul: 1,
+      steer: 0.64,
+      hearts: 4
+    },
+    normal: {
+      label: "신나게",
+      emoji: "\uD83E\uDE82",
+      desc: "빠릿하게 · 점수 ×1.2",
+      fall: 142,
+      boostFall: 198,
+      chuteFall: 44,
+      chuteBoostFall: 86,
+      speed: 238,
+      boostSpeed: 315,
+      chuteSpeed: 28,
+      chuteBoostSpeed: 64,
+      spawnMul: 1,
+      obstacleAdd: 0,
+      scoreMul: 1.2,
+      steer: 0.72,
+      hearts: 3
+    },
+    hard: {
+      label: "짜릿하게",
+      emoji: "\uD83D\uDE80",
+      desc: "쌩쌩! · 점수 ×1.5",
+      fall: 178,
+      boostFall: 245,
+      chuteFall: 52,
+      chuteBoostFall: 104,
+      speed: 295,
+      boostSpeed: 375,
+      chuteSpeed: 34,
+      chuteBoostSpeed: 78,
+      spawnMul: 0.86,
+      obstacleAdd: 0.08,
+      scoreMul: 1.5,
+      steer: 0.8,
+      hearts: 3
+    }
+  };
+  var START_ALT = 2400;
+  var PERFECT_HI = 600;
+  var PERFECT_LO = 300;
+  function freshGame(difficulty = "normal") {
+    return {
+      alt: START_ALT,
+      speed: 0,
+      score: 0,
+      stars: 0,
+      clouds: 0,
+      hearts: DIFFS[difficulty].hearts,
+      combo: 0,
+      comboTimer: 0,
+      playerX: 0.5,
+      playerVx: 0,
+      targetX: null,
+      chute: false,
+      chuteGrade: "",
+      chuteBonus: 0,
+      invuln: 0,
+      cloudSlow: 0,
+      shake: 0,
+      spawnTimer: 0.4,
+      time: 0,
+      entities: [],
+      particles: [],
+      texts: [],
+      bg: Array.from({ length: 16 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        s: 0.5 + Math.random() * 1.1,
+        f: 0.15 + Math.random() * 0.35
+      })),
+      landX: 0.2 + Math.random() * 0.6,
+      saved: false,
+      finished: false,
+      message: "",
+      messageTimer: 0,
+      difficulty,
+      boosting: false,
+      mood: "fall",
+      moodTimer: 0,
+      warned: false,
+      dangerWarned: false
+    };
+  }
+  function stepGame(g, dt, w, h, keys, idRef, burst, sfx, deploy, finish) {
+    g.time += dt;
+    if (g.messageTimer > 0)
+      g.messageTimer -= dt;
+    if (g.invuln > 0)
+      g.invuln -= dt;
+    if (g.cloudSlow > 0)
+      g.cloudSlow -= dt;
+    if (g.shake > 0)
+      g.shake = Math.max(0, g.shake - dt * 2.2);
+    if (g.comboTimer > 0) {
+      g.comboTimer -= dt;
+      if (g.comboTimer <= 0)
+        g.combo = 0;
+    }
+    const boost = keys.has("arrowdown") || keys.has("s");
+    g.boosting = boost;
+    if (g.moodTimer > 0)
+      g.moodTimer -= dt;
+    g.mood = g.moodTimer > 0 ? g.mood : g.chute ? "chute" : boost ? "boost" : "fall";
+    const cfg = DIFFS[g.difficulty];
+    let fallRate = g.chute ? boost ? cfg.chuteBoostFall : cfg.chuteFall : boost ? cfg.boostFall : cfg.fall;
+    if (g.cloudSlow > 0)
+      fallRate *= 0.5;
+    const speedTarget = g.chute ? boost ? cfg.chuteBoostSpeed : cfg.chuteSpeed : boost ? cfg.boostSpeed : cfg.speed;
+    g.speed += (speedTarget * (g.cloudSlow > 0 ? 0.55 : 1) - g.speed) * Math.min(1, dt * 2.6);
+    g.alt -= fallRate * dt;
+    if (!g.chute && !g.warned && g.alt <= PERFECT_HI) {
+      g.warned = true;
+      sfx.warn();
+    }
+    if (!g.chute && !g.dangerWarned && g.alt < 150) {
+      g.dangerWarned = true;
+      sfx.danger();
+    }
+    if (boost && !g.chute && Math.random() < dt * 26) {
+      g.particles.push({
+        x: g.playerX * w + (Math.random() - 0.5) * 56,
+        y: playerY(g, h) + 30 + Math.random() * 16,
+        vx: (Math.random() - 0.5) * 24,
+        vy: -190 - Math.random() * 120,
+        life: 0.32,
+        color: "rgba(255,255,255,0.9)",
+        size: 2.2
+      });
+    }
+    const steer = (keys.has("arrowleft") || keys.has("a") ? -1 : 0) + (keys.has("arrowright") || keys.has("d") ? 1 : 0);
+    const maxVx = g.chute ? 0.46 : cfg.steer;
+    if (steer !== 0) {
+      g.playerVx += steer * dt * 3.8;
+      g.targetX = null;
+    } else if (g.targetX !== null) {
+      const diff = g.targetX - g.playerX;
+      g.playerVx += diff * dt * 14;
+      g.playerVx *= Math.pow(0.0015, dt);
+    } else {
+      g.playerVx *= Math.pow(0.02, dt);
+    }
+    g.playerVx = Math.max(-maxVx, Math.min(maxVx, g.playerVx));
+    g.playerX += g.playerVx * dt;
+    if (g.playerX < 0.07) {
+      g.playerX = 0.07;
+      g.playerVx = 0;
+    }
+    if (g.playerX > 0.93) {
+      g.playerX = 0.93;
+      g.playerVx = 0;
+    }
+    const rise = fallRate * 2.1;
+    for (const c of g.bg) {
+      c.y -= rise * c.f * dt / h;
+      if (c.y < -0.18) {
+        c.y = 1.12;
+        c.x = Math.random();
+      }
+    }
+    g.spawnTimer -= dt;
+    if (g.spawnTimer <= 0 && g.alt > 60) {
+      const difficulty = 1 - g.alt / START_ALT;
+      g.spawnTimer = Math.max(0.3, 0.6 - difficulty * 0.22) * (g.chute ? 1.25 : 1) * cfg.spawnMul;
+      const roll = Math.random();
+      let kind;
+      if (roll < 0.42 - cfg.obstacleAdd / 2)
+        kind = "star";
+      else if (roll < 0.68 - cfg.obstacleAdd)
+        kind = "cloud";
+      else if (roll < 0.88)
+        kind = "bird";
+      else
+        kind = g.alt < 1900 ? "storm" : "bird";
+      g.entities.push({
+        id: idRef.current++,
+        kind,
+        x: 0.08 + Math.random() * 0.84,
+        y: h + 50,
+        vx: kind === "bird" ? (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 26) : 0,
+        r: kind === "star" ? 17 : kind === "cloud" ? 30 : kind === "bird" ? 22 : 32,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    const px = g.playerX * w;
+    const py = playerY(g, h);
+    const entityRise = rise * 1.55;
+    g.entities = g.entities.filter((e) => {
+      e.y -= entityRise * dt;
+      e.x += e.vx * dt / w;
+      if (e.x < 0.04 || e.x > 0.96)
+        e.vx *= -1;
+      if (e.y < -70)
+        return false;
+      const dx = e.x * w - px;
+      const dy = e.y - py;
+      const hitR = e.r + 24;
+      if (dx * dx + dy * dy > hitR * hitR)
+        return true;
+      if (e.kind === "star") {
+        g.combo += 1;
+        g.comboTimer = 4;
+        const pts = Math.round((50 + Math.max(0, g.combo - 1) * 10) * cfg.scoreMul / 5) * 5;
+        g.stars += 1;
+        g.score += pts;
+        g.mood = "happy";
+        g.moodTimer = 0.65;
+        g.texts.push({
+          x: e.x * w,
+          y: e.y - 14,
+          text: g.combo >= 5 && g.combo % 5 === 0 ? `${g.combo}콤보! +${pts}` : `+${pts}`,
+          life: 0.9,
+          color: "#b45309"
+        });
+        burst(e.x * w, e.y, "#facc15", 14);
+        burst(e.x * w, e.y, "#fff7cc", 6);
+        sfx.star(g.combo);
+        return false;
+      }
+      if (e.kind === "cloud") {
+        const pts = Math.round(20 * cfg.scoreMul / 5) * 5;
+        g.clouds += 1;
+        g.score += pts;
+        g.cloudSlow = 1.3;
+        g.mood = "happy";
+        g.moodTimer = 0.8;
+        g.texts.push({ x: e.x * w, y: e.y - 18, text: `푹신! +${pts}`, life: 0.9, color: "#0369a1" });
+        burst(e.x * w, e.y, "#ffffff", 18);
+        sfx.cloud();
+        return false;
+      }
+      if (g.invuln > 0)
+        return true;
+      g.invuln = 1.6;
+      g.hearts -= 1;
+      g.combo = 0;
+      g.mood = "hurt";
+      g.moodTimer = 1.05;
+      g.score = Math.max(0, g.score - 30);
+      g.shake = 1;
+      g.playerVx += (dx >= 0 ? -1 : 1) * 0.3;
+      g.texts.push({ x: px, y: py - 44, text: e.kind === "bird" ? "아야! 새랑 부딪혔어요" : "찌릿! 먹구름이에요", life: 1.2, color: "#dc2626" });
+      burst(px, py, "#f87171", 14);
+      burst(px, py, "#fde047", 8);
+      sfx.hit(e.kind);
+      if (g.hearts <= 0) {
+        g.hearts = cfg.hearts;
+        g.message = g.chute ? "어지러워요! 하트가 다시 찼어요" : "어지러워요! 낙하산이 자동으로 펴져요";
+        g.messageTimer = 2.4;
+        if (!g.chute)
+          deploy();
+      }
+      return false;
+    });
+    for (const p of g.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.life -= dt;
+    }
+    g.particles = g.particles.filter((p) => p.life > 0);
+    for (const t of g.texts) {
+      t.y -= 46 * dt;
+      t.life -= dt;
+    }
+    g.texts = g.texts.filter((t) => t.life > 0);
+    if (g.alt <= 0) {
+      g.alt = 0;
+      finish();
+    }
+  }
+  function playerY(g, h) {
+    if (g.alt < 160) {
+      const t = 1 - g.alt / 160;
+      return h * 0.38 + t * h * 0.34;
+    }
+    return h * 0.38;
+  }
+  function drawGame(ctx, g, w, h, phase) {
+    const altT = Math.max(0, Math.min(1, g.alt / START_ALT));
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, mixColor([2, 80, 160], [56, 165, 240], 1 - altT));
+    grad.addColorStop(1, mixColor([125, 211, 252], [224, 242, 254], 1 - altT));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    if (g.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * 10 * g.shake, (Math.random() - 0.5) * 10 * g.shake);
+    }
+    const sunX = w * 0.85;
+    const sunY = h * 0.1;
+    ctx.fillStyle = "rgba(253,224,71,0.35)";
+    circle(ctx, sunX, sunY, 42);
+    ctx.fillStyle = "#fde047";
+    circle(ctx, sunX, sunY, 28);
+    ctx.fillStyle = "#854d0e";
+    circle(ctx, sunX - 9, sunY - 4, 3);
+    circle(ctx, sunX + 9, sunY - 4, 3);
+    ctx.strokeStyle = "#854d0e";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY + 3, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    if (altT > 0.45) {
+      ctx.fillStyle = `rgba(255,255,255,${(altT - 0.45) * 1.4})`;
+      for (let i = 0;i < 26; i++) {
+        const sx = i * 137.5 % 100 / 100 * w;
+        const sy = (i * 89.3 + g.time * 14) % 100 / 100 * h;
+        const tw = 1.4 + Math.sin(g.time * 3 + i) * 0.9;
+        circle(ctx, sx, sy, Math.max(0.6, tw));
+      }
+    }
+    for (const c of g.bg) {
+      drawPuff(ctx, c.x * w, c.y * h, 26 * c.s, "rgba(255,255,255,0.55)");
+    }
+    if (g.alt < 950 || phase === "done") {
+      const groundH = Math.min(1, Math.max(0, (950 - g.alt) / 950)) * h * 0.24 + (phase === "done" ? h * 0.24 : 0);
+      const gy = h - Math.min(groundH, h * 0.26);
+      ctx.fillStyle = "#4ade80";
+      ctx.beginPath();
+      ctx.moveTo(0, gy + 14);
+      for (let x = 0;x <= w; x += 24) {
+        ctx.quadraticCurveTo(x + 12, gy - 6 + Math.sin(x * 0.05) * 5, x + 24, gy + 14);
+      }
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+      for (let i = 0;i < 14; i++) {
+        const fx = i * 61.7 % 100 / 100 * w;
+        const fy = gy + 26 + i * 37.3 % 40;
+        if (fy < h - 4) {
+          ctx.fillStyle = ["#f472b6", "#facc15", "#ffffff"][i % 3] ?? "#fff";
+          circle(ctx, fx, fy, 3.2);
+        }
+      }
+      const tx = g.landX * w;
+      const ty = gy + 34;
+      const rings = [[52, "#ffffff"], [40, "#f87171"], [27, "#ffffff"], [15, "#ef4444"]];
+      for (const [r, color] of rings) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, r, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tx + 58, ty + 4);
+      ctx.lineTo(tx + 58, ty - 34);
+      ctx.stroke();
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.moveTo(tx + 58, ty - 34);
+      ctx.lineTo(tx + 80, ty - 27 + Math.sin(g.time * 6) * 2);
+      ctx.lineTo(tx + 58, ty - 19);
+      ctx.fill();
+    }
+    for (const e of g.entities) {
+      const x = e.x * w;
+      if (e.kind === "star")
+        drawStar(ctx, x, e.y, e.r, g.time, e.phase);
+      else if (e.kind === "cloud")
+        drawHappyCloud(ctx, x, e.y, e.r);
+      else if (e.kind === "bird")
+        drawBird(ctx, x, e.y, e.r, g.time, e.phase, e.vx >= 0 ? 1 : -1);
+      else
+        drawStorm(ctx, x, e.y, e.r, g.time, e.phase);
+    }
+    const px = g.playerX * w;
+    const py = phase === "ready" ? h * 0.42 + Math.sin(g.time * 2.2) * 8 : playerY(g, h);
+    const blink = g.invuln > 0 && Math.floor(g.time * 12) % 2 === 0;
+    if (phase === "ready")
+      g.mood = "happy";
+    if (phase === "done")
+      g.mood = g.chute ? "happy" : "hurt";
+    if (!blink)
+      drawPlayer(ctx, px, py, g);
+    for (const p of g.particles) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
+      ctx.fillStyle = p.color;
+      circle(ctx, p.x, p.y, p.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center";
+    ctx.font = "900 16px 'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif";
+    for (const t of g.texts) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, t.life * 1.8));
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.strokeText(t.text, t.x, t.y);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    if (phase === "playing") {
+      const intensity = g.chute ? 0.25 : Math.min(1, g.speed / 340) + (g.boosting ? 0.35 : 0);
+      const count = Math.round(6 + intensity * 16);
+      ctx.lineCap = "round";
+      for (let i = 0;i < count; i++) {
+        const x = i * 97.3 % 100 / 100 * w;
+        const speedPx = 420 + intensity * 760;
+        const y = (i * 53.7 + g.time * speedPx) % (h + 120) - 60;
+        const len = 20 + intensity * 58 + i % 3 * 9;
+        ctx.strokeStyle = `rgba(255,255,255,${0.14 + intensity * 0.34})`;
+        ctx.lineWidth = 2 + intensity * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - g.playerVx * 14, y + len);
+        ctx.stroke();
+      }
+      if (g.boosting && !g.chute) {
+        const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.72);
+        vg.addColorStop(0, "rgba(8,47,73,0)");
+        vg.addColorStop(1, "rgba(8,47,73,0.28)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+  }
+  function circle(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function mixColor(a, b, t) {
+    const c = a.map((v, i) => Math.round(v + ((b[i] ?? v) - v) * t));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+  function drawPuff(ctx, x, y, s, color) {
+    ctx.fillStyle = color;
+    circle(ctx, x, y, s * 0.62);
+    circle(ctx, x - s * 0.55, y + s * 0.14, s * 0.45);
+    circle(ctx, x + s * 0.55, y + s * 0.14, s * 0.48);
+    circle(ctx, x, y + s * 0.24, s * 0.52);
+  }
+  function drawHappyCloud(ctx, x, y, r) {
+    drawPuff(ctx, x, y, r * 1.15, "#ffffff");
+    ctx.fillStyle = "#334155";
+    circle(ctx, x - 9, y - 2, 2.6);
+    circle(ctx, x + 9, y - 2, 2.6);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(x, y + 2, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(244,114,182,0.55)";
+    circle(ctx, x - 16, y + 5, 4.5);
+    circle(ctx, x + 16, y + 5, 4.5);
+  }
+  function drawStorm(ctx, x, y, r, time, phase) {
+    drawPuff(ctx, x, y, r * 1.15, "#64748b");
+    drawPuff(ctx, x, y - 5, r * 0.95, "#7c8da6");
+    ctx.fillStyle = "#1e293b";
+    circle(ctx, x - 9, y - 3, 2.8);
+    circle(ctx, x + 9, y - 3, 2.8);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(x, y + 9, 7, 1.15 * Math.PI, 1.85 * Math.PI);
+    ctx.stroke();
+    if (Math.sin(time * 7 + phase) > -0.2) {
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + r * 0.5);
+      ctx.lineTo(x - 8, y + r * 0.95);
+      ctx.lineTo(x - 1, y + r * 0.95);
+      ctx.lineTo(x - 5, y + r * 1.4);
+      ctx.lineTo(x + 9, y + r * 0.82);
+      ctx.lineTo(x + 2, y + r * 0.82);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  function drawStar(ctx, x, y, r, time, phase) {
+    const scale = 1 + Math.sin(time * 5 + phase) * 0.1;
+    const rot = Math.sin(time * 2.4 + phase) * 0.22;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(250,204,21,0.3)";
+    circle(ctx, 0, 0, r * 1.35);
+    ctx.beginPath();
+    for (let i = 0;i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.48;
+      const a = i / 10 * Math.PI * 2 - Math.PI / 2;
+      const vx = Math.cos(a) * rad;
+      const vy = Math.sin(a) * rad;
+      if (i === 0)
+        ctx.moveTo(vx, vy);
+      else
+        ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#92400e";
+    circle(ctx, -4.5, -1, 1.9);
+    circle(ctx, 4.5, -1, 1.9);
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 2, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawBird(ctx, x, y, r, time, phase, dir) {
+    const flap = Math.sin(time * 14 + phase) * 0.7;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = "#818cf8";
+    ctx.save();
+    ctx.rotate(-0.5 - flap);
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.35, -r * 0.3, r * 0.75, r * 0.3, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#6366f1";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.85, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e0e7ff";
+    ctx.beginPath();
+    ctx.ellipse(r * 0.18, r * 0.22, r * 0.45, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4f46e5";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, 0);
+    ctx.lineTo(-r * 1.25, -r * 0.35);
+    ctx.lineTo(-r * 1.2, r * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.moveTo(r * 0.78, -r * 0.08);
+    ctx.lineTo(r * 1.2, r * 0.08);
+    ctx.lineTo(r * 0.74, r * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    circle(ctx, r * 0.42, -r * 0.22, r * 0.2);
+    ctx.fillStyle = "#1e293b";
+    circle(ctx, r * 0.48, -r * 0.22, r * 0.1);
+    ctx.restore();
+  }
+  function drawPlayer(ctx, x, y, g) {
+    const t = g.time;
+    const tilt = Math.max(-0.42, Math.min(0.42, g.playerVx * 0.55));
+    const mood = g.mood;
+    const wind = g.chute ? 0.35 : g.boosting ? 1.7 : 1;
+    const flutter = (seed, amp = 1) => Math.sin(t * (7 + wind * 5) + seed) * 3.2 * wind * amp;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    const stretch = g.chute ? 0.99 : g.boosting ? 1.09 : 1.04;
+    ctx.scale(1, stretch);
+    if (g.chute) {
+      const sway = Math.sin(t * 2.1) * 4;
+      ctx.save();
+      ctx.translate(sway, 0);
+      ctx.rotate(Math.sin(t * 1.7) * 0.045 - tilt * 0.35);
+      const canopyY = -78;
+      const R = 62;
+      const segments = 8;
+      for (let i = 0;i < segments; i++) {
+        const a0 = Math.PI + i / segments * Math.PI;
+        const a1 = Math.PI + (i + 1) / segments * Math.PI;
+        ctx.fillStyle = i % 2 === 0 ? "#fb7185" : "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(0, canopyY);
+        ctx.arc(0, canopyY, R, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(190,24,60,0.14)";
+      ctx.beginPath();
+      ctx.arc(0, canopyY, R, Math.PI * 1.55, Math.PI * 2);
+      ctx.lineTo(0, canopyY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(190,24,60,0.55)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, canopyY, R, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0;i <= segments; i++) {
+        const a = Math.PI + i / segments * Math.PI;
+        ctx.fillStyle = i % 2 === 0 ? "#f43f5e" : "#fda4af";
+        circle(ctx, Math.cos(a) * R, canopyY + Math.sin(a) * R, 4.6);
+      }
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      for (let i = 0;i < 10; i++) {
+        const rad = i % 2 === 0 ? 9 : 4.2;
+        const a = i / 10 * Math.PI * 2 - Math.PI / 2;
+        const vx = Math.cos(a) * rad;
+        const vy = canopyY - 30 + Math.sin(a) * rad;
+        if (i === 0)
+          ctx.moveTo(vx, vy);
+        else
+          ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(51,65,85,0.85)";
+      ctx.lineWidth = 1.7;
+      for (const lx of [-60, -38, -14, 14, 38, 60]) {
+        ctx.beginPath();
+        ctx.moveTo(lx, canopyY + 3);
+        ctx.quadraticCurveTo(lx * 0.55, -44, lx < 0 ? -16 : 16, -14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const scarfWave = flutter(0.5, 1.4);
+    ctx.lineCap = "round";
+    for (const [off, color, width] of [[0, "#f59e0b", 7], [5, "#fbbf24", 5]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(-8 + off, -16);
+      ctx.bezierCurveTo(-30 + off, -30 + scarfWave, -22 + off + flutter(2), -52 + scarfWave * 0.6, -38 + off + flutter(3.4, 1.5), -62 - wind * 8 + flutter(1.2, 1.6));
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#d97706";
+    circle(ctx, -7, -15, 5.5);
+    if (!g.chute) {
+      ctx.fillStyle = "#e11d48";
+      roundRect(ctx, -21, -14 + flutter(4, 0.25), 42, 34, 10);
+      ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      roundRect(ctx, -21, -14 + flutter(4, 0.25), 42, 13, 10);
+      ctx.fill();
+      ctx.fillStyle = "#facc15";
+      circle(ctx, -15, 12, 3.4);
+      circle(ctx, 15, 12, 3.4);
+    } else {
+      ctx.fillStyle = "#e11d48";
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * 12, -8);
+        ctx.quadraticCurveTo(s * 30, -16 + flutter(s, 0.7), s * 27, 4 + flutter(s + 2, 0.7));
+        ctx.quadraticCurveTo(s * 16, 6, s * 12, 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    const limb = (x1, y1, x2, y2, x3, y3, width, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.stroke();
+    };
+    const kick = g.chute ? Math.sin(t * 3.1) * 4 : Math.sin(t * 10.5) * 8;
+    let legL;
+    let legR;
+    if (g.boosting && !g.chute) {
+      legL = [-11, 34, -8, 52];
+      legR = [11, 34, 8, 52];
+    } else if (g.chute) {
+      const swing = Math.sin(t * 2.4) * 5;
+      legL = [-14 + swing, 34, -15 + swing * 1.4, 50];
+      legR = [14 + swing, 34, 15 + swing * 1.4, 50];
+    } else {
+      legL = [-17, 32 + kick * 0.35, -13, 48 + kick * 0.55];
+      legR = [17, 32 - kick * 0.35, 13, 48 - kick * 0.55];
+    }
+    limb(-7, 20, legL[0], legL[1], legL[2], legL[3], 10, "#0f766e");
+    limb(7, 20, legR[0], legR[1], legR[2], legR[3], 10, "#0f766e");
+    ctx.fillStyle = "#fb7185";
+    circle(ctx, legL[0], legL[1], 6);
+    circle(ctx, legR[0], legR[1], 6);
+    ctx.fillStyle = "#ffffff";
+    circle(ctx, legL[0], legL[1], 2.4);
+    circle(ctx, legR[0], legR[1], 2.4);
+    for (const [bx, by, s] of [[legL[2], legL[3], -1], [legR[2], legR[3], 1]]) {
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.ellipse(bx + s * 2, by + 3, 8, 6, s * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(bx + s * 2, by + 7.5, 8, 2.8, s * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx - 3, by);
+      ctx.lineTo(bx + 3, by + 2);
+      ctx.stroke();
+    }
+    const wave = Math.sin(t * 11) * 9;
+    let armL;
+    let armR;
+    if (g.chute) {
+      armL = [-22, -12, -17, -26];
+      armR = [22, -12, 17, -26];
+    } else if (g.boosting) {
+      armL = [-20, 2 + flutter(1, 0.5), -13, 20];
+      armR = [20, 2 + flutter(2.4, 0.5), 13, 20];
+    } else if (mood === "happy") {
+      armL = [-24, -16 + wave * 0.4, -30, -34 + wave * 0.6];
+      armR = [24, -16 - wave * 0.4, 30, -34 - wave * 0.6];
+    } else {
+      armL = [-26, -8 + wave, -34, -20 + wave * 1.25];
+      armR = [26, -8 - wave, 34, -20 - wave * 1.25];
+    }
+    limb(-13, -4, armL[0], armL[1], armL[2], armL[3], 9.5, "#0f766e");
+    limb(13, -4, armR[0], armR[1], armR[2], armR[3], 9.5, "#0f766e");
+    ctx.fillStyle = "#facc15";
+    circle(ctx, armL[0], armL[1], 5.2);
+    circle(ctx, armR[0], armR[1], 5.2);
+    for (const [gx, gy, s] of [[armL[2], armL[3], -1], [armR[2], armR[3], 1]]) {
+      ctx.fillStyle = "#fb7185";
+      circle(ctx, gx, gy, 6.4);
+      circle(ctx, gx - s * 5, gy + 3, 3.4);
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      circle(ctx, gx - 2, gy - 2.4, 2);
+    }
+    const suitGrad = ctx.createLinearGradient(-18, -16, 18, 28);
+    suitGrad.addColorStop(0, "#2dd4bf");
+    suitGrad.addColorStop(1, "#0d9488");
+    ctx.fillStyle = suitGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 18, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0d9488";
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * 14, 18);
+      ctx.quadraticCurveTo(s * (24 + wind * 3), 12 + flutter(s * 2, 0.9), s * 17, 26);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(4,47,46,0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3.5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(0, 15);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(-13, -11);
+    ctx.lineTo(11, 14);
+    ctx.moveTo(13, -11);
+    ctx.lineTo(-11, 14);
+    ctx.stroke();
+    ctx.fillStyle = "#facc15";
+    roundRect(ctx, -4.5, -1, 9, 8, 2);
+    ctx.fill();
+    ctx.fillStyle = "#92400e";
+    circle(ctx, 0, 3, 1.8);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-16.5, 15, 33, 6);
+    ctx.fillStyle = "#fff7cc";
+    roundRect(ctx, -4, 15.8, 8, 4.6, 1.6);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    roundRect(ctx, 6, -12, 9, 8, 2);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    for (let i = 0;i < 10; i++) {
+      const rad = i % 2 === 0 ? 3.6 : 1.7;
+      const a = i / 10 * Math.PI * 2 - Math.PI / 2;
+      const vx = -10 + Math.cos(a) * rad;
+      const vy = -8 + Math.sin(a) * rad;
+      if (i === 0)
+        ctx.moveTo(vx, vy);
+      else
+        ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    circle(ctx, -10, 6, 5.4);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-10, 6, 5.4, 0, Math.PI * 2);
+    ctx.stroke();
+    const needle = -Math.PI / 2 + (1 - Math.max(0, g.alt) / START_ALT) * Math.PI * 1.5;
+    ctx.strokeStyle = "#e11d48";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, 6);
+    ctx.lineTo(-10 + Math.cos(needle) * 4, 6 + Math.sin(needle) * 4);
+    ctx.stroke();
+    ctx.fillStyle = "#0f766e";
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 11, 5, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = "#f2c094";
+    circle(ctx, -16, -25, 4.6);
+    circle(ctx, 16, -25, 4.6);
+    ctx.fillStyle = "#ffd9b3";
+    circle(ctx, 0, -26, 16.5);
+    ctx.strokeStyle = "#7c4a21";
+    ctx.lineWidth = 3.4;
+    for (const s of [-1, 1]) {
+      for (let i = 0;i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(s * (13 - i * 2), -32 + i * 4);
+        ctx.quadraticCurveTo(s * (19 + wind * 2), -38 + i * 3 + flutter(s + i, 0.8), s * (16 + wind * 3), -46 - wind * 4 + i * 2 + flutter(i * 2 + s, 1.1));
+        ctx.stroke();
+      }
+    }
+    const helmGrad = ctx.createLinearGradient(-17, -46, 17, -24);
+    helmGrad.addColorStop(0, "#fda4af");
+    helmGrad.addColorStop(0.5, "#fb7185");
+    helmGrad.addColorStop(1, "#e11d48");
+    ctx.fillStyle = helmGrad;
+    ctx.beginPath();
+    ctx.arc(0, -27, 17.5, Math.PI * 1, Math.PI * 2);
+    ctx.quadraticCurveTo(0, -33, -17.5, -27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(0, -38.5, 3.6, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.beginPath();
+    ctx.ellipse(-9, -38, 4.6, 2.4, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#be123c";
+    circle(ctx, -16.5, -27, 5);
+    circle(ctx, 16.5, -27, 5);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-15, -23);
+    ctx.quadraticCurveTo(0, -9.5, 15, -23);
+    ctx.stroke();
+    ctx.strokeStyle = "#0c2d48";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-17, -29);
+    ctx.lineTo(17, -29);
+    ctx.stroke();
+    const lookX = Math.max(-2.4, Math.min(2.4, g.playerVx * 4));
+    const blink = mood === "chute" && Math.sin(t * 1.4) > 0.96;
+    ctx.strokeStyle = "#3b2314";
+    ctx.fillStyle = "#3b2314";
+    ctx.lineWidth = 2.3;
+    for (const s of [-1, 1]) {
+      const ex = s * 6.8;
+      const ey = -27;
+      if (mood === "happy") {
+        ctx.beginPath();
+        ctx.arc(ex, ey + 1.6, 3.6, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+      } else if (mood === "hurt") {
+        ctx.beginPath();
+        ctx.moveTo(ex - 3, ey - 3);
+        ctx.lineTo(ex + 3, ey + 3);
+        ctx.moveTo(ex + 3, ey - 3);
+        ctx.lineTo(ex - 3, ey + 3);
+        ctx.stroke();
+      } else if (blink) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 3.2, ey);
+        ctx.quadraticCurveTo(ex, ey + 1.6, ex + 3.2, ey);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 3.9, mood === "boost" ? 3 : 4.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#3b2314";
+        circle(ctx, ex + lookX, ey + (mood === "boost" ? 1.2 : 0.4), 2.1);
+        ctx.fillStyle = "#ffffff";
+        circle(ctx, ex + lookX + 0.8, ey - 0.6, 0.8);
+      }
+      ctx.strokeStyle = "#7c4a21";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      if (mood === "boost") {
+        ctx.moveTo(ex - s * 3.6, ey - 6.4);
+        ctx.lineTo(ex + s * 3.6, ey - 4.6);
+      } else if (mood === "hurt") {
+        ctx.moveTo(ex - s * 3.6, ey - 4.6);
+        ctx.lineTo(ex + s * 3.6, ey - 6.6);
+      } else if (mood === "happy") {
+        ctx.arc(ex, ey - 3.4, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      } else {
+        ctx.moveTo(ex - 3.4, ey - 6);
+        ctx.quadraticCurveTo(ex, ey - 7.4, ex + 3.4, ey - 6);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(125,211,252,0.34)";
+    ctx.strokeStyle = "#0c2d48";
+    ctx.lineWidth = 2.6;
+    roundRect(ctx, -14.5, -33.5, 29, 12.5, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -22.5);
+    ctx.lineTo(-4.5, -32);
+    ctx.moveTo(1, -22.5);
+    ctx.lineTo(6.5, -32);
+    ctx.stroke();
+    if (mood === "boost") {
+      ctx.fillStyle = "rgba(186,230,253,0.95)";
+      for (const s of [-1, 1]) {
+        const ty = -30 - (t * 90 + (s > 0 ? 14 : 0)) % 26;
+        ctx.beginPath();
+        ctx.ellipse(s * 16.5, ty, 2, 3.4, s * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = "#d98e5f";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0.8, -20.5, 1.9, -0.4, Math.PI * 0.75);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(180,110,60,0.65)";
+    for (const [fx, fy] of [[-9, -19.5], [-6.5, -18.6], [6.5, -18.6], [9, -19.5]]) {
+      circle(ctx, fx, fy, 0.85);
+    }
+    ctx.fillStyle = "rgba(244,114,182,0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-11.5, -18, 4.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(11.5, -18, 4.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#9a3412";
+    ctx.lineWidth = 2.3;
+    if (mood === "happy") {
+      ctx.fillStyle = "#7f1d1d";
+      ctx.beginPath();
+      ctx.arc(0, -17.5, 5.6, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#f472b6";
+      ctx.beginPath();
+      ctx.ellipse(0, -13.6, 3.2, 1.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-4.4, -17.6, 8.8, 2.2);
+    } else if (mood === "hurt") {
+      ctx.beginPath();
+      ctx.moveTo(-5, -15);
+      ctx.quadraticCurveTo(-2.5, -17.6, 0, -15);
+      ctx.quadraticCurveTo(2.5, -12.4, 5, -15);
+      ctx.stroke();
+    } else if (mood === "boost") {
+      ctx.fillStyle = "#ffffff";
+      roundRect(ctx, -5, -17.5, 10, 5, 2);
+      ctx.fill();
+      ctx.strokeStyle = "#9a3412";
+      roundRect(ctx, -5, -17.5, 10, 5, 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-1.7, -17.5);
+      ctx.lineTo(-1.7, -12.5);
+      ctx.moveTo(1.7, -17.5);
+      ctx.lineTo(1.7, -12.5);
+      ctx.stroke();
+    } else if (mood === "chute") {
+      ctx.beginPath();
+      ctx.arc(0, -18.5, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#7f1d1d";
+      ctx.beginPath();
+      ctx.ellipse(0, -15.5, 4.2, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f472b6";
+      ctx.beginPath();
+      ctx.ellipse(0, -12.8, 2.6, 1.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+  globalThis.SkyLogic = { DIFFS, START_ALT, PERFECT_HI, PERFECT_LO, freshGame, stepGame, playerY, drawGame };
+})();
+var DIFFS = SkyLogic.DIFFS;
+var START_ALT = SkyLogic.START_ALT;
+var PERFECT_HI = SkyLogic.PERFECT_HI;
+var PERFECT_LO = SkyLogic.PERFECT_LO;
+var freshGame = SkyLogic.freshGame;
+var stepGame = SkyLogic.stepGame;
+var drawGame = SkyLogic.drawGame;
+
+/* ===== 상태 ===== */
+var phase = "ready"; // ready | playing | paused | done
+var result = null;
+var muted = false;
+var difficulty = (function () {
+  try {
+    var v = localStorage.getItem("skydive-difficulty");
+    return v === "easy" || v === "hard" ? v : "normal";
+  } catch (e) { return "normal"; }
+})();
+var localBest = (function () {
+  try { return Number(localStorage.getItem("skydive-best") || 0) || 0; } catch (e) { return 0; }
+})();
+var recent = (function () {
+  try {
+    var arr = JSON.parse(localStorage.getItem("skydive-recent") || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+})();
+function bestScore() {
+  var m = localBest;
+  for (var i = 0; i < recent.length; i++) m = Math.max(m, recent[i].score || 0);
+  return m;
+}
+
+var game = freshGame(difficulty);
+var hud = {
+  alt: START_ALT, speed: 0, score: 0, stars: 0, clouds: 0,
+  hearts: DIFFS[difficulty].hearts, maxHearts: DIFFS[difficulty].hearts,
+  combo: 0, chute: false, message: ""
+};
+var keys = new Set();
+var idRef = { current: 1 };
+var size = { w: 360, h: 520 };
+var hudTimer = 0;
+
+var wrapEl = document.getElementById("wrap");
+var canvasEl = document.getElementById("canvas");
+var overlayEl = document.getElementById("overlay");
+var bannerEl = document.getElementById("banner");
+var deployBtn = document.getElementById("btn-deploy");
+var pauseBtn = document.getElementById("pause-btn");
+var muteBtn = document.getElementById("mute-btn");
+
+/* ===== 소리 엔진 (WebAudio 합성: 바람·효과음·팡파레) ===== */
+var audioCtx = null, masterGain = null, windNodes = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      var delay = ctx.createDelay(0.5);
+      delay.delayTime.value = 0.11;
+      var fb = ctx.createGain(); fb.gain.value = 0.18;
+      var wet = ctx.createGain(); wet.gain.value = 0.12;
+      master.connect(ctx.destination);
+      master.connect(delay); delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(ctx.destination);
+      audioCtx = ctx;
+      masterGain = master;
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function tone(freq, opts) {
+  opts = opts || {};
+  var ctx = ensureAudio();
+  if (!ctx || !masterGain) return;
+  var dur = opts.dur != null ? opts.dur : 0.15;
+  var delay = opts.delay || 0;
+  var type = opts.type || "sine";
+  var vol = opts.vol != null ? opts.vol : 0.14;
+  var t = ctx.currentTime + delay;
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (opts.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, opts.slideTo), t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain); gain.connect(masterGain);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+function noise(opts) {
+  opts = opts || {};
+  var ctx = ensureAudio();
+  if (!ctx || !masterGain) return;
+  var dur = opts.dur != null ? opts.dur : 0.3;
+  var delay = opts.delay || 0;
+  var vol = opts.vol != null ? opts.vol : 0.15;
+  var type = opts.type || "bandpass";
+  var freq = opts.freq != null ? opts.freq : 800;
+  var q = opts.q != null ? opts.q : 0.8;
+  var t = ctx.currentTime + delay;
+  var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  var src = ctx.createBufferSource();
+  src.buffer = buffer;
+  var filter = ctx.createBiquadFilter();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(freq, t);
+  if (opts.freqEnd) filter.frequency.exponentialRampToValueAtTime(opts.freqEnd, t + dur);
+  var gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.06, dur * 0.3));
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+  src.start(t);
+  src.stop(t + dur + 0.05);
+}
+function startWind() {
+  var ctx = ensureAudio();
+  if (!ctx || !masterGain || windNodes) return;
+  var len = ctx.sampleRate * 2;
+  var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+  var data = buffer.getChannelData(0);
+  var last = 0;
+  for (var i = 0; i < len; i++) {
+    var white = Math.random() * 2 - 1;
+    last = last * 0.72 + white * 0.28;
+    data[i] = last * 2.4;
+  }
+  var src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  var filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 420;
+  filter.Q.value = 0.55;
+  var gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+  src.start();
+  var lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.7;
+  var lfoGain = ctx.createGain();
+  lfoGain.gain.value = 90;
+  lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+  lfo.start();
+  windNodes = { gain: gain, filter: filter };
+}
+function updateWind(level) {
+  if (!audioCtx || !windNodes) return;
+  var t = audioCtx.currentTime;
+  var lv = Math.max(0, Math.min(1, level));
+  windNodes.gain.gain.setTargetAtTime(lv * 0.34, t, 0.12);
+  windNodes.filter.frequency.setTargetAtTime(320 + lv * 1150, t, 0.12);
+}
+var sfx = {
+  start: function () {
+    noise({ dur: 0.7, vol: 0.16, freq: 500, freqEnd: 2400, q: 1.1 });
+    tone(880, { dur: 0.55, type: "sine", vol: 0.07, slideTo: 320 });
+    tone(659, { dur: 0.12, delay: 0.05, type: "triangle", vol: 0.12 });
+    tone(988, { dur: 0.18, delay: 0.16, type: "triangle", vol: 0.12 });
+  },
+  star: function (combo) {
+    var scale = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+    var note = scale[Math.min(Math.max(combo - 1, 0), scale.length - 1)] || 880;
+    tone(note, { dur: 0.16, type: "triangle", vol: 0.16 });
+    tone(note * 2, { dur: 0.22, delay: 0.045, type: "sine", vol: 0.09 });
+    noise({ dur: 0.14, vol: 0.035, type: "highpass", freq: 6000 });
+    if (combo > 0 && combo % 5 === 0) {
+      [0, 1, 2, 3].forEach(function (i) {
+        tone(scale[Math.min(i + 3, scale.length - 1)] || 1047,
+          { dur: 0.16, delay: 0.07 * i, type: "triangle", vol: 0.12 });
+      });
+    }
+  },
+  cloud: function () {
+    noise({ dur: 0.35, vol: 0.14, type: "lowpass", freq: 900, freqEnd: 300 });
+    tone(320, { dur: 0.28, type: "sine", vol: 0.13, slideTo: 560 });
+  },
+  hit: function (kind) {
+    if (kind === "bird") {
+      tone(1150, { dur: 0.13, type: "sawtooth", vol: 0.1, slideTo: 620 });
+      tone(1300, { dur: 0.12, delay: 0.13, type: "sawtooth", vol: 0.09, slideTo: 700 });
+    } else {
+      noise({ dur: 0.3, vol: 0.16, type: "highpass", freq: 2500 });
+      tone(160, { dur: 0.28, type: "square", vol: 0.09, slideTo: 70 });
+    }
+    tone(130, { dur: 0.22, type: "sine", vol: 0.18, slideTo: 60 });
+    noise({ dur: 0.18, vol: 0.1, type: "lowpass", freq: 700 });
+  },
+  deploy: function () {
+    noise({ dur: 0.55, vol: 0.2, freq: 350, freqEnd: 2100, q: 1.2 });
+    tone(200, { dur: 0.18, type: "sine", vol: 0.16, slideTo: 80 });
+    [392, 523, 659].forEach(function (f, i) {
+      tone(f, { dur: 0.32, delay: 0.1 + i * 0.07, type: "triangle", vol: 0.11 });
+    });
+  },
+  warn: function () {
+    tone(1047, { dur: 0.14, type: "triangle", vol: 0.13 });
+    tone(1047, { dur: 0.14, delay: 0.17, type: "triangle", vol: 0.13 });
+  },
+  danger: function () {
+    [0, 0.13, 0.26].forEach(function (d) {
+      tone(1319, { dur: 0.1, delay: d, type: "square", vol: 0.06 });
+    });
+  },
+  land: function (crashed, bonus) {
+    if (crashed) {
+      tone(900, { dur: 0.65, type: "sine", vol: 0.11, slideTo: 140 });
+      tone(110, { dur: 0.4, delay: 0.55, type: "sine", vol: 0.22, slideTo: 45 });
+      noise({ dur: 0.35, delay: 0.55, vol: 0.16, type: "lowpass", freq: 600 });
+      tone(220, { dur: 0.35, delay: 0.95, type: "sine", vol: 0.1, slideTo: 440 });
+      return;
+    }
+    var melody = [
+      [523, 0, 0.16], [523, 0.16, 0.16], [523, 0.32, 0.16], [659, 0.48, 0.34],
+      [784, 0.86, 0.2], [1047, 1.06, 0.55]
+    ];
+    melody.forEach(function (m) {
+      tone(m[0], { dur: m[2], delay: m[1], type: "triangle", vol: 0.17 });
+      tone(m[0] / 2, { dur: m[2], delay: m[1], type: "square", vol: 0.045 });
+    });
+    [0, 0.32, 0.48, 0.86, 1.06].forEach(function (d) {
+      noise({ dur: 0.09, delay: d, vol: 0.07, type: "bandpass", freq: 1800, q: 0.7 });
+    });
+    if (bonus >= 300) {
+      [1319, 1568, 2093].forEach(function (f, i) {
+        tone(f, { dur: 0.3, delay: 1.25 + i * 0.1, type: "sine", vol: 0.09 });
+      });
+    }
+  },
+  click: function () {
+    tone(740, { dur: 0.07, type: "triangle", vol: 0.09 });
+  }
+};
+
+/* ===== 화면 갱신 ===== */
+function fmt(n) { return n.toLocaleString("ko-KR"); }
+function renderHud() {
+  document.getElementById("g-alt").textContent = fmt(hud.alt) + "m";
+  document.getElementById("g-speed").textContent = hud.speed + "km/h";
+  document.getElementById("g-score").textContent = fmt(hud.score);
+  document.getElementById("g-best").textContent = fmt(bestScore());
+  var heartsEl = document.getElementById("hearts");
+  heartsEl.textContent =
+    "❤️".repeat(hud.hearts) + "🤍".repeat(Math.max(0, hud.maxHearts - hud.hearts));
+  heartsEl.setAttribute("aria-label", "하트 " + hud.hearts + "개");
+  document.getElementById("collect").textContent =
+    "⭐ " + hud.stars + " · ☁️ " + hud.clouds +
+    (hud.combo >= 2 ? " · 🔥 " + hud.combo + "콤보" : "");
+  document.getElementById("diff-badge").textContent =
+    DIFFS[difficulty].emoji + " " + DIFFS[difficulty].label;
+  document.getElementById("alt-dot").style.bottom = (hud.alt / START_ALT) * 100 + "%";
+
+  var warn = null;
+  if (phase === "playing" && !hud.chute) {
+    if (hud.alt <= PERFECT_HI && hud.alt >= PERFECT_LO) {
+      warn = { text: "지금 낙하산을 펴요!", cls: "banner go" };
+    } else if (hud.alt < PERFECT_LO && hud.alt >= 150) {
+      warn = { text: "조금 늦었어요, 지금 펴요!", cls: "banner late" };
+    } else if (hud.alt < 150) {
+      warn = { text: "빨리 펴요!!", cls: "banner now" };
+    }
+  }
+  if (warn) {
+    bannerEl.hidden = false;
+    bannerEl.className = warn.cls;
+    bannerEl.textContent = warn.text;
+  } else if (hud.message && phase === "playing") {
+    bannerEl.hidden = false;
+    bannerEl.className = "banner msg";
+    bannerEl.textContent = hud.message;
+  } else {
+    bannerEl.hidden = true;
+  }
+
+  deployBtn.disabled = phase !== "playing" || hud.chute;
+  deployBtn.textContent = "🪂 " + (hud.chute ? "펼쳤어요" : "낙하산 펴기");
+  pauseBtn.hidden = !(phase === "playing" || phase === "paused");
+  pauseBtn.textContent = phase === "playing" ? "⏸️" : "▶️";
+  pauseBtn.setAttribute("aria-label", phase === "playing" ? "일시정지" : "계속하기");
+}
+
+function difficultyPickerHtml() {
+  var order = ["easy", "normal", "hard"];
+  var html = '<div class="diff-picker" role="group" aria-label="떨어지는 속도 고르기">';
+  order.forEach(function (d) {
+    var cfg = DIFFS[d];
+    html += '<button type="button" data-diff="' + d + '" aria-pressed="' + (d === difficulty) +
+      '" aria-label="' + cfg.label + " 속도, " + cfg.desc + '">' +
+      '<span class="d-emoji" aria-hidden="true">' + cfg.emoji + "</span>" +
+      '<span class="d-label">' + cfg.label + "</span>" +
+      '<span class="d-desc">' + cfg.desc + "</span></button>";
+  });
+  return html + "</div>";
+}
+var sourceBtnHtml =
+  '<button type="button" class="source-btn" data-action="download-source">' +
+  "📄 소스 파일 내려받기 (피클 공유용)</button>";
+var homeLinkHtml = '<a class="home-link" href="./games.html">🎮 게임 오락실로 돌아가기</a>';
+
+function renderOverlay() {
+  if (phase === "playing") {
+    overlayEl.hidden = true;
+    overlayEl.innerHTML = "";
+    return;
+  }
+  overlayEl.hidden = false;
+  var html = '<div class="card">';
+  if (phase === "ready") {
+    html += '<p class="emoji" aria-hidden="true">🪂</p>' +
+      "<h1>스카이다이브</h1>" +
+      '<p class="desc">떨어지며 ⭐별과 ☁️구름을 모아요.<br>' +
+      "새와 먹구름은 피하고, 초록 구간에서 낙하산을 펴요!</p>" +
+      "<ul>" +
+      "<li>👆 끌기·◀ ▶·키보드 ← → 로 움직여요</li>" +
+      "<li>⬇ 쌩쌩 버튼을 누르면 바람 소리도 커져요</li>" +
+      "<li>🎯 과녁 한가운데 착지하면 보너스!</li></ul>" +
+      '<p class="pick-label">떨어지는 속도 고르기</p>' +
+      difficultyPickerHtml() +
+      '<button type="button" class="primary" data-action="start">뛰어내리기!</button>';
+    if (bestScore() > 0) {
+      html += '<p class="best-line">🏆 최고 기록 ' + fmt(bestScore()) + "점</p>";
+    }
+    if (recent.length > 0) {
+      html += '<p class="recent-line">최근 기록 ' +
+        recent.slice(0, 5).map(function (r) { return fmt(r.score); }).join(" · ") + "점</p>";
+    }
+    html += sourceBtnHtml + homeLinkHtml;
+  } else if (phase === "paused") {
+    html += '<p class="emoji big" aria-hidden="true">⏸️</p>' +
+      "<h2>잠깐 쉬는 중</h2>" +
+      '<p class="pick-label">속도는 다음 판부터 바뀌어요</p>' +
+      difficultyPickerHtml() +
+      '<button type="button" class="primary" data-action="resume">계속 떨어지기</button>' +
+      '<button type="button" class="secondary" data-action="start">처음부터 다시</button>' + homeLinkHtml;
+  } else if (phase === "done" && result) {
+    html += '<p class="emoji big" aria-hidden="true">' + (result.crashed ? "💫" : "🎉") + "</p>" +
+      "<h2>" + result.landing + "</h2>";
+    if (result.isBest) html += '<p class="new-best">🏆 새 최고 기록!</p>';
+    html += '<p class="final-score">' + fmt(result.score) + "점</p><dl>" +
+      rowHtml("🧺 모은 점수", fmt(result.collectedScore) + "점") +
+      rowHtml("⭐ 모은 별", result.stars + "개") +
+      rowHtml("☁️ 모은 구름", result.clouds + "개") +
+      rowHtml("🪂 낙하산", result.chuteBonus > 0
+        ? result.chuteGrade + " +" + result.chuteBonus : result.chuteGrade) +
+      rowHtml("🎯 착지 보너스", result.landingBonus > 0 ? "+" + result.landingBonus : "없음") +
+      rowHtml("🏆 최고 기록", fmt(Math.max(bestScore(), result.score)) + "점") +
+      "</dl>" +
+      '<p class="pick-label">다음 판 속도</p>' +
+      difficultyPickerHtml() +
+      '<button type="button" class="primary huge" data-action="start">한 번 더 뛰어내리기!</button>' +
+      sourceBtnHtml + homeLinkHtml;
+  }
+  overlayEl.innerHTML = html + "</div>";
+  overlayEl.querySelectorAll("[data-diff]").forEach(function (btn) {
+    btn.addEventListener("click", function () { pickDifficulty(btn.getAttribute("data-diff")); });
+  });
+  overlayEl.querySelectorAll("[data-action]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var action = btn.getAttribute("data-action");
+      if (action === "start") start();
+      else if (action === "resume") setPhase("playing");
+      else if (action === "download-source") downloadSource();
+    });
+  });
+}
+function rowHtml(k, v) {
+  return '<div class="row"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
+}
+
+function setPhase(p) {
+  phase = p;
+  renderOverlay();
+  renderHud();
+}
+
+/* ===== 게임 흐름 ===== */
+function burst(x, y, color, n) {
+  n = n == null ? 14 : n;
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2;
+    var v = 40 + Math.random() * 130;
+    game.particles.push({
+      x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30,
+      life: 0.5 + Math.random() * 0.4, color: color, size: 2.5 + Math.random() * 3.5
+    });
+  }
+}
+
+function finish() {
+  var g = game;
+  if (g.finished) return;
+  g.finished = true;
+  var crashed = !g.chute;
+  var collectedScore = g.score;
+  var landing, landingBonus = 0;
+  if (crashed) {
+    landing = "쿵! 낙하산을 못 폈어요";
+  } else {
+    var d = Math.abs(g.playerX - g.landX);
+    if (d < 0.06) { landing = "과녁 한가운데 착지!"; landingBonus = 500; }
+    else if (d < 0.14) { landing = "과녁에 착지했어요!"; landingBonus = 300; }
+    else if (d < 0.26) { landing = "과녁 가까이 착지!"; landingBonus = 150; }
+    else { landing = "안전하게 착지했어요"; landingBonus = 50; }
+    landingBonus = Math.round((landingBonus * DIFFS[g.difficulty].scoreMul) / 5) * 5;
+  }
+  var finalScore = collectedScore + landingBonus;
+  g.score = finalScore;
+  var isBest = finalScore > bestScore();
+  if (isBest) {
+    localBest = finalScore;
+    try { localStorage.setItem("skydive-best", String(finalScore)); } catch (e) {}
+  }
+  result = {
+    score: finalScore, collectedScore: collectedScore, stars: g.stars, clouds: g.clouds,
+    chuteGrade: g.chute ? g.chuteGrade : "낙하산을 펴지 못했어요",
+    chuteBonus: g.chuteBonus, landing: landing, landingBonus: landingBonus,
+    crashed: crashed, isBest: isBest
+  };
+  hud = {
+    alt: 0, speed: Math.round(g.speed), score: finalScore, stars: g.stars,
+    clouds: g.clouds, hearts: g.hearts, maxHearts: DIFFS[g.difficulty].hearts,
+    combo: 0, chute: g.chute, message: ""
+  };
+  setPhase("done");
+  updateWind(0);
+  sfx.land(crashed, landingBonus);
+  if (!crashed) {
+    burst(g.playerX * size.w, size.h * 0.72, "#facc15", 22);
+    burst(g.playerX * size.w, size.h * 0.72, "#fb7185", 16);
+  }
+  if (!g.saved) {
+    g.saved = true;
+    recent.unshift({
+      score: finalScore, stars: g.stars, clouds: g.clouds,
+      landing: landing, at: new Date().toISOString()
+    });
+    recent = recent.slice(0, 20);
+    try { localStorage.setItem("skydive-recent", JSON.stringify(recent)); } catch (e) {}
+    renderHud();
+  }
+}
+
+function deploy() {
+  var g = game;
+  if (phase !== "playing" || g.chute) return;
+  g.chute = true;
+  var a = g.alt;
+  if (a > 900) { g.chuteGrade = "조금 일찍 폈어요"; g.chuteBonus = 0; }
+  else if (a > PERFECT_HI) { g.chuteGrade = "좋은 타이밍!"; g.chuteBonus = 150; }
+  else if (a >= PERFECT_LO) { g.chuteGrade = "완벽한 타이밍!"; g.chuteBonus = 400; }
+  else if (a >= 150) { g.chuteGrade = "아슬아슬했어요!"; g.chuteBonus = 150; }
+  else { g.chuteGrade = "너무 늦었어요!"; g.chuteBonus = 0; }
+  g.chuteBonus = Math.round((g.chuteBonus * DIFFS[g.difficulty].scoreMul) / 5) * 5;
+  g.score += g.chuteBonus;
+  g.mood = "happy";
+  g.moodTimer = 1.1;
+  g.message = g.chuteBonus > 0
+    ? "낙하산 " + g.chuteGrade + " +" + g.chuteBonus
+    : "낙하산 " + g.chuteGrade;
+  g.messageTimer = 2.2;
+  sfx.deploy();
+  burst(g.playerX * size.w, size.h * 0.34, "#fb7185", 18);
+  burst(g.playerX * size.w, size.h * 0.3, "#ffffff", 12);
+  hud.chute = true;
+  hud.message = g.message;
+  renderHud();
+}
+
+function start() {
+  game = freshGame(difficulty);
+  result = null;
+  hud = {
+    alt: START_ALT, speed: 0, score: 0, stars: 0, clouds: 0,
+    hearts: DIFFS[difficulty].hearts, maxHearts: DIFFS[difficulty].hearts,
+    combo: 0, chute: false, message: ""
+  };
+  setPhase("playing");
+  startWind();
+  sfx.start();
+}
+
+function pickDifficulty(d) {
+  difficulty = d;
+  try { localStorage.setItem("skydive-difficulty", d); } catch (e) {}
+  sfx.click();
+  if (phase === "ready") {
+    game = freshGame(d);
+    hud = {
+      alt: START_ALT, speed: 0, score: 0, stars: 0, clouds: 0,
+      hearts: DIFFS[d].hearts, maxHearts: DIFFS[d].hearts,
+      combo: 0, chute: false, message: ""
+    };
+  }
+  renderOverlay();
+  renderHud();
+}
+
+/* 이 페이지 자체를 단일 .html 파일로 저장 (피클 공유용) */
+function downloadSource() {
+  var comment = "<!-- 스카이다이브 미니게임 (단일 HTML 소스) — 이 파일 하나로 동작합니다. " +
+    "기록은 localStorage(skydive-best / skydive-difficulty / skydive-recent)에 저장됩니다. -->\n";
+  var html = "<!doctype html>\n" + comment + document.documentElement.outerHTML;
+  var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "skydive.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+/* ===== 캔버스 크기 ===== */
+function applySize() {
+  var rect = wrapEl.getBoundingClientRect();
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  size = { w: rect.width, h: rect.height };
+  canvasEl.width = Math.round(rect.width * dpr);
+  canvasEl.height = Math.round(rect.height * dpr);
+  var ctx = canvasEl.getContext("2d");
+  if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+applySize();
+if (window.ResizeObserver) new ResizeObserver(applySize).observe(wrapEl);
+window.addEventListener("resize", applySize);
+
+/* 고도 게이지 구간 표시 */
+document.getElementById("alt-danger").style.height = (150 / START_ALT) * 100 + "%";
+var perfectEl = document.getElementById("alt-perfect");
+perfectEl.style.bottom = (PERFECT_LO / START_ALT) * 100 + "%";
+perfectEl.style.height = ((PERFECT_HI - PERFECT_LO) / START_ALT) * 100 + "%";
+
+/* ===== 입력 ===== */
+window.addEventListener("keydown", function (e) {
+  var k = e.key.toLowerCase();
+  if (["arrowleft", "arrowright", "arrowdown", " "].indexOf(k) >= 0) e.preventDefault();
+  keys.add(k);
+  if (e.repeat) return;
+  if (k === " " || k === "arrowup") {
+    if (phase === "playing") deploy();
+    else if (phase === "ready" || phase === "done") start();
+  }
+  if (k === "p" || k === "escape") {
+    if (phase === "playing") setPhase("paused");
+    else if (phase === "paused") setPhase("playing");
+  }
+  if (k === "r" && phase !== "ready") start();
+});
+window.addEventListener("keyup", function (e) { keys.delete(e.key.toLowerCase()); });
+
+function pointerToX(clientX) {
+  var rect = wrapEl.getBoundingClientRect();
+  return Math.min(0.93, Math.max(0.07, (clientX - rect.left) / rect.width));
+}
+wrapEl.addEventListener("pointerdown", function (e) {
+  if (phase === "playing") game.targetX = pointerToX(e.clientX);
+});
+wrapEl.addEventListener("pointermove", function (e) {
+  if (phase === "playing" && e.buttons > 0) game.targetX = pointerToX(e.clientX);
+});
+wrapEl.addEventListener("pointerup", function () { game.targetX = null; });
+wrapEl.addEventListener("pointercancel", function () { game.targetX = null; });
+
+function holdKey(el, k) {
+  el.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    keys.add(k);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    el.addEventListener(ev, function () { keys.delete(k); });
+  });
+  el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+}
+holdKey(document.getElementById("btn-left"), "arrowleft");
+holdKey(document.getElementById("btn-right"), "arrowright");
+holdKey(document.getElementById("btn-boost"), "arrowdown");
+deployBtn.addEventListener("click", deploy);
+pauseBtn.addEventListener("click", function () {
+  setPhase(phase === "playing" ? "paused" : "playing");
+});
+muteBtn.addEventListener("click", function () {
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+  muteBtn.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(muted ? 0 : 0.9, audioCtx.currentTime, 0.03);
+  }
+  if (!muted) sfx.click();
+});
+
+/* ===== 게임 루프 ===== */
+var lastTime = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  var dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+  lastTime = now;
+  var ctx = canvasEl.getContext("2d");
+  if (!ctx) return;
+  var g = game;
+  if (phase === "playing") {
+    stepGame(g, dt, size.w, size.h, keys, idRef, burst, sfx, deploy, finish);
+    var windLevel = g.chute
+      ? 0.12 + (g.boosting ? 0.22 : 0)
+      : 0.35 + Math.min(0.65, g.speed / 420) + (g.boosting ? 0.18 : 0);
+    updateWind(windLevel);
+  } else {
+    g.time += dt * 0.4;
+    if (phase !== "done") updateWind(0);
+  }
+  drawGame(ctx, g, size.w, size.h, phase);
+  hudTimer += dt;
+  if (phase === "playing" && hudTimer > 0.08) {
+    hudTimer = 0;
+    hud = {
+      alt: Math.max(0, Math.round(g.alt)), speed: Math.round(g.speed),
+      score: g.score, stars: g.stars, clouds: g.clouds, hearts: g.hearts,
+      maxHearts: DIFFS[g.difficulty].hearts,
+      combo: g.combo, chute: g.chute,
+      message: g.messageTimer > 0 ? g.message : ""
+    };
+    renderHud();
+  }
+}
+renderOverlay();
+renderHud();
+requestAnimationFrame(loop);
+</script>
+<script>
+/* 서비스 워커 등록 — 인터넷이 없어도 다음부터는 바로 열려요 (sw.js가 오락실 파일만 캐시) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
+<script src="./study-key.js" data-play="1"></script>
+<script src="./activity-log.js"></script>
+</body>
+</html>

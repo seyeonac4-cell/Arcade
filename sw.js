@@ -2,7 +2,7 @@
  * 범위(scope): /Arcade/  →  https://seyeonac4-cell.github.io/Arcade/
  *
  * 원칙
- *  - 오락실 메인(index.html·games.html) + 게임 18종 + 공용 스크립트 + 아이콘·오디오·매니페스트를
+ *  - 오락실 메인(index.html·games.html) + 게임 19종 + 공용 스크립트 + 아이콘·오디오·매니페스트를
  *    install 때 전부 프리캐시한다 → 인터넷이 될 때 한 번 열어 두면 비행기 모드에서도 오락실 전체가 열린다.
  *  - 같은 출처라도 /Arcade/ 밖(/pokemon-quest/ 등 다른 앱)은 절대 가로채지 않는다.
  *  - Firebase RTDB·Firebase SDK·YouTube API 등 외부 API는 캐시하지 않는다(그대로 네트워크).
@@ -10,11 +10,11 @@
  *    글꼴 CDN(Pretendard·Jua)은 온라인에 열 때 지나가면 그때그때 담아 둔다(Cache-First).
  *  - fetch: 프리캐시 목록 경로 → Stale-While-Revalidate
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
- *  - 버전: CACHE_NAME('chae-arcade-shell-v2') + 루트 version.json 의 v 를 함께 올린다.
+ *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v2';   /* v2: 2026-12-22 🎙️ world-voice v1.6(마이크 바 줄 분리) 동기화 — 독립 앱 런칭 v1 뒤 첫 동기화 */
+const CACHE_NAME = 'chae-arcade-shell-v3';   /* v3: 2026-12-24 🪂 스카이다이브(skydive.html) 추가 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
-const VERSION = 'arcade-2';
+const VERSION = 'arcade-3';
 
 /* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
 const SHELL_FILES = [
@@ -86,6 +86,10 @@ const SHELL_FILES = [
   './assets/pinball/pinball-icon-192.png',
   './assets/pinball/pinball-icon-512-maskable.png',
   './assets/pinball/pinball-icon-512.png',
+  './assets/skydive/skydive-icon-180.png',
+  './assets/skydive/skydive-icon-192.png',
+  './assets/skydive/skydive-icon-512-maskable.png',
+  './assets/skydive/skydive-icon-512.png',
   './assets/snake/snake-icon-180.png',
   './assets/snake/snake-icon-192.png',
   './assets/snake/snake-icon-512-maskable.png',
@@ -132,6 +136,7 @@ const SHELL_FILES = [
   './manifest-pacman.json',
   './manifest-piano.json',
   './manifest-pinball.json',
+  './manifest-skydive.json',
   './manifest-snake.json',
   './manifest-suika.json',
   './manifest-tanghulu.json',
@@ -145,6 +150,7 @@ const SHELL_FILES = [
   './piano.html',
   './pinball.html',
   './pwa-install.js',
+  './skydive.html',
   './snake.html',
   './study-key.js',
   './suika.html',
