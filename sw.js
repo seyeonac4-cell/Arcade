@@ -12,7 +12,7 @@
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
  *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v8';   /* v8: 2026-12-30 ⌨️ 키보드 대탈출 13탄 리뉴얼(블록월드 테마 대형 탐험 맵·퀘스트·정답 즉시 닫힘·문 즉시 통과) */ /* v6: 윤진·형원 키보드 대탈출+duck-audio+아이콘/매니페스트 */
+const CACHE_NAME = 'chae-arcade-shell-v9';   /* v9: 2026-12-30 🦖 거인 치트키 추가(상단/메뉴 토글·G키·2.6배 거인+카메라·3×3 멀티 키캡 스톰프) */ /* v8: 2026-12-30 ⌨️ 키보드 대탈출 13탄 리뉴얼(블록월드 테마 대형 탐험 맵·퀘스트·정답 즉시 닫힘·문 즉시 통과) */ /* v6: 윤진·형원 키보드 대탈출+duck-audio+아이콘/매니페스트 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
 const VERSION = 'arcade-7';
 
