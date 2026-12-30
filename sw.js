@@ -12,9 +12,9 @@
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
  *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v5';   /* v5: 2026-12-30 💅 네일아트 샵(nail-salon.html)+nail-audio 8개 추가 */
+const CACHE_NAME = 'chae-arcade-shell-v6';   /* v6: 2026-12-30 ⌨️ 윤진·형원 키보드 대탈출(duck-keyboard-escape.html)+duck-audio 19개+키보드 아이콘/매니페스트 추가 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
-const VERSION = 'arcade-5';
+const VERSION = 'arcade-6';
 
 /* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
 const SHELL_FILES = [
@@ -196,6 +196,32 @@ const SHELL_FILES = [
   './nail-audio/pop.mp3',
   './nail-audio/sparkle.mp3',
   './nail-audio/spray.mp3',
+  /* ⌨️ 윤진·형원 키보드 대탈출 — 3D 키캡 오비 + 실녹음 CC0 기계식 키캡 소리 + PWA 아이콘/매니페스트 */
+  './duck-keyboard-escape.html',
+  './manifest-keyboard.json',
+  './assets/keyboard/keyboard-icon-180.png',
+  './assets/keyboard/keyboard-icon-192.png',
+  './assets/keyboard/keyboard-icon-512.png',
+  './assets/keyboard/keyboard-icon-512-maskable.png',
+  './duck-audio/key-cream1.mp3',
+  './duck-audio/key-cream2.mp3',
+  './duck-audio/key-cream3.mp3',
+  './duck-audio/key-thock1.mp3',
+  './duck-audio/key-thock2.mp3',
+  './duck-audio/key-thock3.mp3',
+  './duck-audio/key-clack1.mp3',
+  './duck-audio/key-clack2.mp3',
+  './duck-audio/key-clack3.mp3',
+  './duck-audio/key-clack4.mp3',
+  './duck-audio/key-space.mp3',
+  './duck-audio/key-space2.mp3',
+  './duck-audio/jump.mp3',
+  './duck-audio/chime.mp3',
+  './duck-audio/levelup.mp3',
+  './duck-audio/pop.mp3',
+  './duck-audio/tap.mp3',
+  './duck-audio/coin.mp3',
+  './duck-audio/unlock.mp3',
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다

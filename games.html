@@ -224,7 +224,7 @@ footer a{color:#7B6FB0}
       <img src="./assets/games/games-icon-192.png" alt="게임 오락실 아이콘" id="heroIcon">
       <h1>채씨네 게임 오락실</h1>
     </div>
-    <p>게임 21종 전부 — 부루마블·타이쿤·퍼즐·아케이드에 🧱 로블록스 놀이 월드 4종, 🃏 같은 그림 찾기, 🍡 탕후루 달인, 🏎️ 피클 카트 월드, 🪂 스카이다이브, 🧪 슬라임·스퀴시 ASMR, 💅 네일아트 샵까지! (+ 🎹 터치 피아노) 🕹️</p>
+    <p>게임 22종 전부 — 부루마블·타이쿤·퍼즐·아케이드에 🧱 로블록스 놀이 월드 5종(키보드 대탈출 포함!), 🃏 같은 그림 찾기, 🍡 탕후루 달인, 🏎️ 피클 카트 월드, 🪂 스카이다이브, 🧪 슬라임·스퀴시 ASMR, 💅 네일아트 샵까지! (+ 🎹 터치 피아노) 🕹️</p>
     <div class="who" id="whoBar" hidden>
       <span id="whoEmoji">🦊</span>
       <span id="whoName">윤진</span>
@@ -331,7 +331,9 @@ var GROUPS = [
     { id:'dress-up', href:'dress-up.html', emoji:'👗', icon:'assets/dress-up/dress-up-icon-192.png',
       title:'드레스 투 임프레스', desc:'주제 맞춰 코디하고 런웨이 도전·자매 대결', tags:['온라인 놀이','20분'] },
     { id:'world-3d', href:'world-3d.html', emoji:'🏡', icon:'assets/world-3d/world-3d-icon-192.png',
-      title:'3D 가족 마을 · 놀이터', desc:'3인칭·1인칭으로 걷는 진짜 3D 놀이터', tags:['온라인 놀이','20분'] }
+      title:'3D 가족 마을 · 놀이터', desc:'3인칭·1인칭으로 걷는 진짜 3D 놀이터', tags:['온라인 놀이','20분'] },
+    { id:'duck-keyboard-escape', href:'duck-keyboard-escape.html', emoji:'⌨️', icon:'assets/keyboard/keyboard-icon-192.png',
+      title:'윤진·형원 키보드 대탈출', desc:'진짜 기계식 키캡 소리! 키캡을 밟고 2022 개정 초등수학으로 문을 열어요', tags:['온라인 놀이','수학','NEW'] }
   ]},
   { name:'🏎️ 레이싱',
     desc:'3D 카트 레이싱 — 드리프트·코인·아이템 박스! 윤진·형원·엄마·아빠와 라이벌 8대 대결',
@@ -903,7 +905,7 @@ window.__gh = {
    ============================================================ */
 window.__offline = (function offlineStatus(){
   var GAMES = ['marble','duo-arcade','matchstick','snake','pacman','memory-match','suika','pinball',
-               'bungeoppang','burger','tanghulu','fashion-codi','nail-salon','block-world','grow-garden','dress-up','world-3d','kart-race','piano','skydive','slime-asmr']
+               'bungeoppang','burger','tanghulu','fashion-codi','nail-salon','block-world','grow-garden','dress-up','world-3d','kart-race','piano','skydive','slime-asmr','duck-keyboard-escape']
               .map(function(n){ return './' + n + '.html'; });
   var el = $('offState'), btn = $('offSave');
   var state = { total: GAMES.length, missing: GAMES.length, ready: false };
