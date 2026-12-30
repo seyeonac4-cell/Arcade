@@ -12,9 +12,9 @@
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
  *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v6';   /* v6: 2026-12-30 ⌨️ 윤진·형원 키보드 대탈출(duck-keyboard-escape.html)+duck-audio 19개+키보드 아이콘/매니페스트 추가 */
+const CACHE_NAME = 'chae-arcade-shell-v7';   /* v6: 2026-12-30 ⌨️ 윤진·형원 키보드 대탈출(duck-keyboard-escape.html)+duck-audio 19개+키보드 아이콘/매니페스트 추가 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
-const VERSION = 'arcade-6';
+const VERSION = 'arcade-7';
 
 /* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
 const SHELL_FILES = [
@@ -222,6 +222,10 @@ const SHELL_FILES = [
   './duck-audio/tap.mp3',
   './duck-audio/coin.mp3',
   './duck-audio/unlock.mp3',
+  './duck-audio/ding-bell.mp3',
+  './duck-audio/ding-sparkle.mp3',
+  './duck-audio/ding-shine.mp3',
+  './duck-audio/ding-burst.mp3',
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
