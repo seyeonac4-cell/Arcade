@@ -2,7 +2,7 @@
  * 범위(scope): /Arcade/  →  https://seyeonac4-cell.github.io/Arcade/
  *
  * 원칙
- *  - 오락실 메인(index.html·games.html) + 게임 20종 + 공용 스크립트 + 아이콘·오디오·매니페스트를
+ *  - 오락실 메인(index.html·games.html) + 게임 21종 + 공용 스크립트 + 아이콘·오디오·매니페스트를
  *    install 때 전부 프리캐시한다 → 인터넷이 될 때 한 번 열어 두면 비행기 모드에서도 오락실 전체가 열린다.
  *  - 같은 출처라도 /Arcade/ 밖(/pokemon-quest/ 등 다른 앱)은 절대 가로채지 않는다.
  *  - Firebase RTDB·Firebase SDK·YouTube API 등 외부 API는 캐시하지 않는다(그대로 네트워크).
@@ -12,9 +12,9 @@
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
  *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v4';   /* v4: 2026-12-29 🧪 슬라임·스퀴시(slime-asmr.html)+slime-audio 15개 추가 */
+const CACHE_NAME = 'chae-arcade-shell-v5';   /* v5: 2026-12-30 💅 네일아트 샵(nail-salon.html)+nail-audio 8개 추가 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
-const VERSION = 'arcade-4';
+const VERSION = 'arcade-5';
 
 /* 오프라인 플레이에 필요한 파일 전부 (경로는 sw.js 위치 기준 상대경로) */
 const SHELL_FILES = [
@@ -181,6 +181,21 @@ const SHELL_FILES = [
   './slime-audio/slime-squish1.mp3',
   './slime-audio/slime-squish2.mp3',
   './slime-audio/slime-stretch.mp3',
+  /* 💅 네일아트 샵 + 실녹음 CC0 붓·파일·팝·스프레이·차임·스파클·클릭·코인 소리 */
+  './manifest-nail.json',
+  './nail-salon.html',
+  './assets/nail/nail-icon-180.png',
+  './assets/nail/nail-icon-192.png',
+  './assets/nail/nail-icon-512-maskable.png',
+  './assets/nail/nail-icon-512.png',
+  './nail-audio/brush.mp3',
+  './nail-audio/chime.mp3',
+  './nail-audio/click.mp3',
+  './nail-audio/coin.mp3',
+  './nail-audio/nail-file.mp3',
+  './nail-audio/pop.mp3',
+  './nail-audio/sparkle.mp3',
+  './nail-audio/spray.mp3',
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
