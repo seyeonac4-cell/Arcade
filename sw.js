@@ -12,7 +12,7 @@
  *      (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
  *  - 버전: CACHE_NAME('chae-arcade-shell-v3') + 루트 version.json 의 v 를 함께 올린다.
  */
-const CACHE_NAME = 'chae-arcade-shell-v11';   /* v11: 2026-12-30 🌈 네일아트 샵 무지개 별 반짝이(무지개 별 파츠·무지개 글리터·전체 무지개 별 뿌리기·UV 무지개 별 폭발) pokemon-quest와 동기화 · version arcade-11 */ /* v10: 2026-12-30 👨‍👩‍👧‍👧 우리 가족 동시접속(실시간 친구 아바타·이름표·모자/옷색·거인 2.6배 동기화·HUD 접속 배지·옆으로 이동!) pokemon-quest와 동기화 · version arcade-10 */ /* v9: 2026-12-30 🦖 거인 치트키 추가(상단/메뉴 토글·G키·2.6배 거인+카메라·3×3 멀티 키캡 스톰프) */ /* v8: 2026-12-30 ⌨️ 키보드 대탈출 13탄 리뉴얼(블록월드 테마 대형 탐험 맵·퀘스트·정답 즉시 닫힘·문 즉시 통과) */ /* v6: 윤진·형원 키보드 대탈출+duck-audio+아이콘/매니페스트 */
+const CACHE_NAME = 'chae-arcade-shell-v12';   /* v12: 2026-12-31 🔨 키보드 대탈출 윤진 디렉터 기획서(뿅망치·하트 3개·2~13탄 기믹) + 🏟️ 4배 넓은 스타디움 무대(84행×39열·5칸 길) pokemon-quest와 동기화 · version arcade-12 */ /* v11: 2026-12-30 🌈 네일아트 샵 무지개 별 반짝이(무지개 별 파츠·무지개 글리터·전체 무지개 별 뿌리기·UV 무지개 별 폭발) pokemon-quest와 동기화 · version arcade-11 */ /* v10: 2026-12-30 👨‍👩‍👧‍👧 우리 가족 동시접속(실시간 친구 아바타·이름표·모자/옷색·거인 2.6배 동기화·HUD 접속 배지·옆으로 이동!) pokemon-quest와 동기화 · version arcade-10 */ /* v9: 2026-12-30 🦖 거인 치트키 추가(상단/메뉴 토글·G키·2.6배 거인+카메라·3×3 멀티 키캡 스톰프) */ /* v8: 2026-12-30 ⌨️ 키보드 대탈출 13탄 리뉴얼(블록월드 테마 대형 탐험 맵·퀘스트·정답 즉시 닫힘·문 즉시 통과) */ /* v6: 윤진·형원 키보드 대탈출+duck-audio+아이콘/매니페스트 */
 const CDN_CACHE = 'chae-arcade-cdn-v1';
 const VERSION = 'arcade-7';
 
@@ -226,6 +226,12 @@ const SHELL_FILES = [
   './duck-audio/ding-sparkle.mp3',
   './duck-audio/ding-shine.mp3',
   './duck-audio/ding-burst.mp3',
+  './duck-audio/hammer-pop.mp3',
+  './duck-audio/wax-crunch.mp3',
+  './duck-audio/pillow-soft.mp3',
+  './duck-audio/bubble-rise.mp3',
+  './duck-audio/gooey-splat.mp3',
+  './duck-audio/candy-crack.mp3',
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
